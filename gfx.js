@@ -124,9 +124,9 @@ const DG=['01110100011001110101110011000101110','0010001100001000010000100001000
 const gd=new Uint8Array(70*9*4);DG.forEach((b,n)=>{const on=(x,y)=>x>=0&&y>=0&&x<5&&y<7&&b[y*5+x]==='1';for(let y=0;y<9;y++)for(let x=0;x<7;x++){const i=(y*70+n*7+x)*4;if(on(x-1,y-1))gd[i]=255;else for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)if(on(x-1+a,y-1+c))gd[i+1]=255}});
 const glyph=tex(70,9,...U8,gl.NEAREST,gd);
 // palette lookup
-let lutOn=0;const lut=tex(1024,32,...U8,gl.NEAREST);if(typeof PAL!=='undefined'){const P=PAL.map(h=>[h>>16,h>>8&255,h&255]),d=new Uint8Array(1024*32*4);for(let b=0;b<32;b++)for(let g=0;g<32;g++)for(let r=0;r<32;r++){const R=r*255/31,G=g*255/31,B=b*255/31;let m=1e9,q=P[0];for(const p of P){const x=R-p[0],y=G-p[1],z=B-p[2],k=x*x*.9+y*y*1.6+z*z*.7;if(k<m){m=k;q=p}}const i=(g*1024+b*32+r)*4;d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];d[i+3]=255}gl.bindTexture(gl.TEXTURE_2D,lut);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,32,0,gl.RGBA,gl.UNSIGNED_BYTE,d);lutOn=1}
+let lutOn=0,lutB=null;const lutOf=pal=>{const lut=tex(1024,32,...U8,gl.NEAREST),P=pal.map(h=>[h>>16,h>>8&255,h&255]),d=new Uint8Array(1024*32*4);for(let b=0;b<32;b++)for(let g=0;g<32;g++)for(let r=0;r<32;r++){const R=r*255/31,G=g*255/31,B=b*255/31;let m=1e9,q=P[0];for(const p of P){const x=R-p[0],y=G-p[1],z=B-p[2],k=x*x*.9+y*y*1.6+z*z*.7;if(k<m){m=k;q=p}}const i=(g*1024+b*32+r)*4;d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];d[i+3]=255}gl.bindTexture(gl.TEXTURE_2D,lut);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,32,0,gl.RGBA,gl.UNSIGNED_BYTE,d);return lut},lut=typeof PAL!=='undefined'?(lutOn=1,lutOf(PAL)):tex(1,1,...U8,gl.NEAREST);
 const NI=4000,mk=n=>{const d=new Float32Array(n*16),b=gl.createBuffer(),va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d.byteLength,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,64,i*16);gl.vertexAttribDivisor(i,1)}return{d,b,va,n:0,max:n}};
-const sb=mk(1400),fb_=mk(NI),db=mk(400),gb=mk(200),empty=gl.createVertexArray();
+const sb=mk(1400),sB=mk(1800),sR=mk(1200),fb_=mk(NI),db=mk(400),gb=mk(200),empty=gl.createVertexArray();
 const put=(B,a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p)=>{if(B.n>=B.max)return;const D=B.d;let q=B.n++*16;D[q++]=a;D[q++]=b;D[q++]=c;D[q++]=d;D[q++]=e;D[q++]=f;D[q++]=g;D[q++]=h;D[q++]=i;D[q++]=j;D[q++]=k;D[q++]=l;D[q++]=m;D[q++]=n;D[q++]=o;D[q]=p};
 const up=B=>{gl.bindVertexArray(B.va);gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,B.d,0,B.n*16)},draw=B=>{if(B.n){gl.bindVertexArray(B.va);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,B.n)}},full=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
 const bind=(u,i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,i)};
@@ -139,25 +139,27 @@ function size(lw,lh,far=1){ // far: how much more to see on an upright screen
  const A=tex(vw,vh,...U8,N),Nn=tex(vw,vh,...U8,N),S=tex(vw,vh,...U8,N),L=tex(vw,vh,...F,Li);const fg=fbo(A,Nn);const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,vw,vh);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
  const Cc=tex(vw,vh,...U8,N);const fs=fbo(S),fl=fbo(L),fc=fbo(Cc),b=[];for(let i=1;i<=4;i++){const x=Math.max(2,vw>>i),y=Math.max(2,vh>>i),t=tex(x,y,...F,Li),t2=tex(x,y,...F,Li);b.push({x,y,t,f:fbo(t),t2,f2:fbo(t2)})}
  R={A,Nn,S,L,Cc,fg,fs,fl,fc,b,t:[A,Nn,S,L,Cc,...b.flatMap(o=>[o.t,o.t2])],f:[fg,fs,fl,fc,...b.flatMap(o=>[o.f,o.f2])]}}
-const load=(k,src)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{if(k==='spr'){const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);api.pix=x.getImageData(0,0,c.width,c.height)}gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);T[k]=tex(1,1,...U8,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);ok()};i.onerror=no;i.src=src});
+const load=(k,src)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{if(k==='spr'||k==='sprB'){const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);api[k==='spr'?'pix':'pixB']=x.getImageData(0,0,c.width,c.height);c.width=c.height=0}gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);T[k]=tex(1,1,...U8,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);ok()};i.onerror=no;i.src=src});
+// the valley comes as a second sheet with its own ground and colours. Its frames are marked b, and are drawn in a turn of their own: depth sorts the two
+const sheetB=o=>Promise.all([load('sprB',o.spr),load('nrmB',o.nrm),load('gndB',o.gnd),load('gnnB',o.gnn)]).then(()=>{lutB=lutOf(o.pal)});
 const lp=new Float32Array(MAXL*4),lc=new Float32Array(MAXL*4);let ln=0;
 function light(x,y,z,r,cr,cg,cb){if(ln>=MAXL)return;lp.set([x*PQ,y*PQ,z*PQ,r*PQ],ln*4);lc.set([cr,cg,cb,1],ln*4);ln++}
 function render(s){const X=s.cx*PQ,Y=s.cy*PQ,cx=Math.floor(X),cy=Math.floor(Y);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
- up(sb);up(fb_);up(db);up(gb);
+ up(sb);up(sB);up(sR);up(fb_);up(db);up(gb);
  const view=u=>{gl.uniform2f(u.cam,cx-1,cy-1);gl.uniform2f(u.view,vw,vh)};
  if(db.n){gl.bindFramebuffer(gl.FRAMEBUFFER,decF);gl.viewport(0,0,pw,ph);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(Pf.p);gl.uniform2f(Pf.u.cam,0,0);gl.uniform2f(Pf.u.view,pw,ph);gl.uniform1f(Pf.u.flip,-1);gl.uniform1f(Pf.u.time,s.t);bind(Pf.u.glyph,0,glyph);bind(Pf.u.mask,1,T.gnn);draw(db);gl.disable(gl.BLEND)}
  gl.viewport(0,0,vw,vh);
- gl.bindFramebuffer(gl.FRAMEBUFFER,R.fs);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(Ps.p);view(Ps.u);bind(Ps.u.spr,0,T.spr);bind(Ps.u.nrm,1,T.nrm);gl.uniform2f(Ps.u.shear,.62,.30);gl.uniform1f(Ps.u.shad,1);draw(sb);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,R.fs);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(Ps.p);view(Ps.u);bind(Ps.u.spr,0,T.spr);bind(Ps.u.nrm,1,T.nrm);gl.uniform2f(Ps.u.shear,.62,.30);gl.uniform1f(Ps.u.shad,1);draw(sb);if(sB.n&&T.sprB){bind(Ps.u.spr,0,T.sprB);bind(Ps.u.nrm,1,T.nrmB);draw(sB)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,R.fg);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);
- const G_=sc_===2?Pt:Pg;gl.useProgram(G_.p);view(G_.u);bind(G_.u.g,0,[T.gnd,T.gnd2,T.gnd3][sc_]);bind(G_.u.gn,1,[T.gnn,T.gnn2,T.gnn3][sc_]);bind(G_.u.dec,2,dec);if(sc_===2){bind(G_.u.map,3,map);gl.uniform2f(G_.u.msz,...msz);gl.uniform3f(G_.u.tint,...look.tint)}full();
- gl.useProgram(Ps.p);bind(Ps.u.spr,0,T.spr);bind(Ps.u.nrm,1,T.nrm);gl.uniform1f(Ps.u.shad,0);draw(sb);gl.disable(gl.DEPTH_TEST);
+ const G_=sc_===2?Pt:Pg;gl.useProgram(G_.p);view(G_.u);const vb=sc_===2&&look.b&&T.gndB;bind(G_.u.g,0,vb?T.gndB:[T.gnd,T.gnd2,T.gnd3][sc_]);bind(G_.u.gn,1,vb?T.gnnB:[T.gnn,T.gnn2,T.gnn3][sc_]);bind(G_.u.dec,2,dec);if(sc_===2){bind(G_.u.map,3,map);gl.uniform2f(G_.u.msz,...msz);gl.uniform3f(G_.u.tint,...look.tint)}full();
+ gl.useProgram(Ps.p);bind(Ps.u.spr,0,T.spr);bind(Ps.u.nrm,1,T.nrm);gl.uniform1f(Ps.u.shad,0);draw(sb);if(sB.n+sR.n&&T.sprB){bind(Ps.u.spr,0,T.sprB);bind(Ps.u.nrm,1,T.nrmB);draw(sB);draw(sR)}gl.disable(gl.DEPTH_TEST);
  gl.bindFramebuffer(gl.FRAMEBUFFER,R.fl);gl.useProgram(Pl.p);view(Pl.u);bind(Pl.u.A,0,R.A);bind(Pl.u.N,1,R.Nn);bind(Pl.u.S,2,R.S);gl.uniform4fv(Pl.u.lp,lp);gl.uniform4fv(Pl.u.lc,lc);gl.uniform1i(Pl.u.ln,ln);gl.uniform1f(Pl.u.time,s.t);gl.uniform1f(Pl.u.rage,s.rage);gl.uniform3f(Pl.u.amb,...(sc_===2?look.amb:sc_?[.050,.034,.014]:[0,0,0]));gl.uniform2f(Pl.u.wd,pw,ph);full();
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(Pf.p);view(Pf.u);gl.uniform1f(Pf.u.flip,1);gl.uniform1f(Pf.u.time,s.t);bind(Pf.u.glyph,0,glyph);bind(Pf.u.mask,1,R.Nn);draw(gb);draw(fb_);gl.disable(gl.BLEND);
  gl.useProgram(Pd.p);let src=R.L,sx=vw,sy=vh;R.b.forEach((b,i)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.x,b.y);bind(Pd.u.s,0,src);gl.uniform2f(Pd.u.px,.5/sx,.5/sy);gl.uniform1f(Pd.u.th,i?0:.7);full();src=b.t;sx=b.x;sy=b.y});
  gl.useProgram(Pu.p);for(const b of R.b){gl.bindFramebuffer(gl.FRAMEBUFFER,b.f2);gl.viewport(0,0,b.x,b.y);bind(Pu.u.s,0,b.t);gl.uniform2f(Pu.u.px,1/b.x,1/b.y);full()}
- gl.bindFramebuffer(gl.FRAMEBUFFER,R.fc);gl.viewport(0,0,vw,vh);gl.useProgram(Pc.p);view(Pc.u);bind(Pc.u.s,0,R.L);bind(Pc.u.b1,1,R.b[0].t2);bind(Pc.u.b2,2,R.b[1].t2);bind(Pc.u.b3,3,R.b[2].t2);bind(Pc.u.lut,4,lut);gl.uniform1f(Pc.u.hurt,s.hurt);gl.uniform1f(Pc.u.rage,s.rage);gl.uniform1f(Pc.u.inv,s.inv);gl.uniform1f(Pc.u.useLut,lutOn);full();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,R.fc);gl.viewport(0,0,vw,vh);gl.useProgram(Pc.p);view(Pc.u);bind(Pc.u.s,0,R.L);bind(Pc.u.b1,1,R.b[0].t2);bind(Pc.u.b2,2,R.b[1].t2);bind(Pc.u.b3,3,R.b[2].t2);bind(Pc.u.lut,4,sc_===2&&look.b&&lutB?lutB:lut);gl.uniform1f(Pc.u.hurt,s.hurt);gl.uniform1f(Pc.u.rage,s.rage);gl.uniform1f(Pc.u.inv,s.inv);gl.uniform1f(Pc.u.useLut,lutOn);full();
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(Pp.p);bind(Pp.u.s,0,R.Cc);gl.uniform2f(Pp.u.res,W,H);gl.uniform2f(Pp.u.view,vw,vh);gl.uniform2f(Pp.u.frac,X-cx,Y-cy);gl.uniform2f(Pp.u.ctr,s.fx,1-s.fy);gl.uniform1f(Pp.u.scale,scale);gl.uniform1f(Pp.u.punch,s.punch);gl.uniform1f(Pp.u.ang,s.ang);gl.uniform1f(Pp.u.ca,s.ca);gl.uniform1f(Pp.u.lines,s.lines);gl.uniform1f(Pp.u.time,s.t%60);full();
- sb.n=fb_.n=db.n=gb.n=0;ln=0}
+ sb.n=sB.n=sR.n=fb_.n=db.n=gb.n=0;ln=0}
 const Pz=prog(FULL,'uniform float a;out vec4 o;void main(){o=vec4(0,0,0,a);}');
 function fade(a){gl.bindFramebuffer(gl.FRAMEBUFFER,decF);gl.viewport(0,0,pw,ph);gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(Pz.p);gl.uniform1f(Pz.u.a,a);full();gl.disable(gl.BLEND)}
 let sc_=0;const scene=n=>sc_=n;
@@ -165,8 +167,10 @@ function clearDecals(){gl.bindFramebuffer(gl.FRAMEBUFFER,decF);gl.clearColor(0,0
 // replace some rows of the sprite sheet: colours and shapes
 function patch(y,h,col,nor){gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);for(const[t,d]of[[T.spr,col],[T.nrm,nor]]){gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,api.pix.width,h,gl.RGBA,gl.UNSIGNED_BYTE,d instanceof Uint8Array?d:new Uint8Array(d.buffer,d.byteOffset,d.length))}}
 const dot=(k,v)=>k===0?Math.max(1,Math.round(v*2*PQ)):v*PQ;
-const api={cv,gl,load,size,render,light,clearDecals,fade,scene,world,patch,get vw(){return(vw-2)/PQ},get vh(){return(vh-2)/PQ},get k(){return DPR/scale/PQ},
- spr:(f,x,y,z=0,rot=0,flash=0,dis=0,ca=0,cd=999,sc=1,tint=0)=>put(sb,x*PQ,y*PQ,Math.round(z*PQ),rot,f[0],f[1],f[2],f[3],f[4],f[5],flash,dis,ca,cd,sc,tint),
+const api={cv,gl,load,sheetB,get hasB(){return!!lutB},size,render,light,clearDecals,fade,scene,world,patch,get vw(){return(vw-2)/PQ},get vh(){return(vh-2)/PQ},get k(){return DPR/scale/PQ},
+ spr:(f,x,y,z=0,rot=0,flash=0,dis=0,ca=0,cd=999,sc=1,tint=0)=>put(f.b?sB:sb,x*PQ,y*PQ,Math.round(z*PQ),rot,f[0],f[1],f[2],f[3],f[4],f[5],flash,dis,ca,cd,sc,tint),
+ // a clump of grass; when the device cannot keep up (thin) it casts no shadow
+ thin:0,reed:(f,x,y,rot,tint)=>put(api.thin?sR:sB,x*PQ,y*PQ,0,rot,f[0],f[1],f[2],f[3],f[4],f[5],0,0,0,999,1,tint),
  fx:(k,x,y,rot,sx,sy,t,sd,r,g,b,a,p0=0,p1=0,p2=0,p3=0)=>put(fb_,x*PQ,y*PQ,rot,k,dot(k,sx),dot(k,sy),t,sd,r,g,b,a,p0,p1,p2,p3),
  gfx:(k,x,y,rot,sx,sy,t,sd,r,g,b,a,p0=0,p1=0,p2=0,p3=0)=>put(gb,x*PQ,y*PQ,rot,k,dot(k,sx),dot(k,sy),t,sd,r,g,b,a,p0,p1,p2,p3),
  num:(x,y,v,s,r,g,b,a)=>{let X=Math.round(x*PQ-v.length*3*s);const Y=Math.round(y*PQ);for(let i=0;i<v.length;i++){put(fb_,X,Y,0,8,7*s,9*s,0,0,r,g,b,a,+v[i],0,0,0);X+=6*s}},

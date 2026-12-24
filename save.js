@@ -5,7 +5,10 @@ const LOCAL='mang-save',readLocal=()=>{try{return JSON.parse(localStorage.getIte
 const hasProgress=d=>!!d&&(d.runs>0||d.coin>0||(d.bag||[]).length>0||!!d.now);
 const newId=()=>Math.random().toString(36).slice(2,10); // every game begun has a name of its own, so that two different ones are never mixed ('' for those begun before 0.19)
 // take a whole saved record, from either place
-function adopt(d,t){for(const k in SAVE)delete SAVE[k];Object.assign(SAVE,BLANK(),JSON.parse(JSON.stringify(d||{})));delete SAVE.t;saveT=t||0;if(!d||!d.eq)SAVE.rid=newId();if(!KIT[SAVE.hero])SAVE.hero='mang';SKO=KIT[SAVE.hero];SAVE.cats=[...new Set(SAVE.cats.filter(c=>CATS[c])),'t','tw'].filter((c,i,L)=>L.indexOf(c)===i).slice(0,2);for(const k in SAVE.nk)if(!NK[SAVE.nk[k]]||NK[SAVE.nk[k]].k!==k||!ownSoul(SAVE.nk[k]))delete SAVE.nk[k];
+function adopt(d,t){for(const k in SAVE)delete SAVE[k];Object.assign(SAVE,BLANK(),JSON.parse(JSON.stringify(d||{})));delete SAVE.t;saveT=t||0;
+ // runs by hero were not counted before v0.20: the last thirty tell
+ if(!Object.keys(SAVE.rn).length&&SAVE.runs){const h=SAVE.hist.filter(x=>x&&x.h==='hunt').length;SAVE.rn={mang:Math.max(0,SAVE.runs-h),hunt:h}}
+ if(!d||!d.eq)SAVE.rid=newId();if(!KIT[SAVE.hero])SAVE.hero='mang';SKO=KIT[SAVE.hero];SAVE.cats=[...new Set(SAVE.cats.filter(c=>CATS[c])),'t','tw'].filter((c,i,L)=>L.indexOf(c)===i).slice(0,2);for(const k in SAVE.nk)if(!NK[SAVE.nk[k]]||NK[SAVE.nk[k]].k!==k||!ownSoul(SAVE.nk[k]))delete SAVE.nk[k];
  const all=()=>[...allWorn(),...SAVE.bag,...SAVE.run,...SAVE.lost,...(SAVE.stock||[]).map(w=>w.o)].filter(Boolean);
  for(const o of all()){if(o.n)o.n=o.n.replace(/^금 간 /,'빛바랜 ');if(o.up>upMax(o))o.up=upMax(o)} // 'cracked' is a state of its own now, not a name
  if(!SAVE.now){SAVE.bag.push(...SAVE.run);SAVE.run=[];home_();trim()}else for(const o of SAVE.run)o.f=1;

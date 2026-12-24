@@ -1,5 +1,5 @@
-// The ruined temple. Every area is drawn anew: big yards on a grid, joined by paved lanes, nothing to load in between.
-// makeFloor(f, seed) returns pure data (where one can walk, what stands where), so it can be tested without drawing.
+// The ruined temple, and the valley of tigers behind it. Every area is drawn anew: big yards on a grid, joined by lanes, nothing to load in between.
+// makeFloor(f, seed, place) returns pure data (where one can walk, what stands where), so it can be tested without drawing.
 const DGN=(()=>{
 const CW=740,CH=570,MX=150,MT=240,MB=190,KD=.62,C=MC,FC=24;
 const MAIN=[['start','fight','fight','lock','exit'],['start','fight','lock','elite','fight','exit'],['start','lock','fight','elite','lock','exit']];
@@ -11,7 +11,7 @@ const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.i
 const THEME=[['tree','bare','lamps','ruin'],['ruin','buddha','bell','lotus'],['pagodas','round','bell','buddha','lotus']],ELITE=[['bare'],['ruin','lamps'],['round','lamps']];
 const DIR=[[0,-1,'N','S'],[1,0,'E','W'],[0,1,'S','N'],[-1,0,'W','E']];
 // which yard goes in which grid cell
-function plan(f,R){const main=MAIN[f],side=SIDE[f],pick=a=>a[R()*a.length|0];
+function plan(f,R,M=MAIN,S=SIDE){const main=M[f],side=S[f],pick=a=>a[R()*a.length|0];
  for(let q=0;q<4000;q++){const at=new Map,key=(i,j)=>i+','+j,rooms=[],links=[];const put=(k,i,j,m)=>{const r={k,i,j,main:m,doors:[]};rooms.push(r);at.set(key(i,j),r);return r};
   let i=R()*4|0,j=2,ok=1;put('start',i,j,0);
   for(let n=1;n<main.length&&ok;n++){const D=DIR.filter(d=>i+d[0]>=0&&i+d[0]<4&&j+d[1]>=0&&j+d[1]<3&&!at.has(key(i+d[0],j+d[1]))&&!(main[n]==='exit'&&d[1]===1));if(!D.length){ok=0;break}const d=pick(D);i+=d[0];j+=d[1];const r=put(main[n],i,j,n);links.push([rooms[n-1],r,d])}
@@ -20,14 +20,18 @@ function plan(f,R){const main=MAIN[f],side=SIDE[f],pick=a=>a[R()*a.length|0];
   if(!ok)continue;const i0=Math.min(...rooms.map(r=>r.i)),i1=Math.max(...rooms.map(r=>r.i)),j0=Math.min(...rooms.map(r=>r.j)),j1=Math.max(...rooms.map(r=>r.j));if(i1===i0)continue;for(const r of rooms){r.i-=i0;r.j-=j0}
   return{rooms,links,cols:i1-i0+1,rows:j1-j0+1}}
  throw Error('no plan')}
-function makeFloor(f,seed){const R=rng(seed),rr=(a,b)=>a+R()*(b-a),L={f,seed,props:[],solid:[],fire:[],hard:[],lanes:[],look:LOOK[f]};let P;
- if(f<3)P=plan(f,R);else{const a={k:'start',i:0,j:1,main:0,doors:[]},b={k:'boss',i:0,j:0,main:1,doors:[]};P={rooms:[a,b],links:[[a,b,DIR[0]]],cols:1,rows:2}}
+function makeFloor(f,seed,pl=0){return pl?makeValley(f,seed):makeTemple(f,seed)}
+const blank=(f,seed,pl,look)=>({f,seed,pl,props:[],solid:[],fire:[],hard:[],lanes:[],look});
+function lay(L,R,rr,M,S){const f=L.f;let P;
+ if(f<3)P=plan(f,R,M,S);else{const a={k:'start',i:0,j:1,main:0,doors:[]},b={k:'boss',i:0,j:0,main:1,doors:[]};P={rooms:[a,b],links:[[a,b,DIR[0]]],cols:1,rows:2}}
  L.rooms=P.rooms;L.w=f<3?MX*2+CW*P.cols:1360;L.h=f<3?MT+MB+CH*P.rows:1345;
  for(const r of P.rooms){const[a,b]=SIZE[r.k],big=a>500&&f<3,w=a+(big?rr(-40,36):0),h=b+(big?rr(-34,28):0);r.cx=f<3?MX+CW*(r.i+.5)+rr(-22,22):680;r.cy=f<3?MT+CH*(r.j+.5)+rr(-16,16):r.j?1020:530;r.x0=r.cx-w/2;r.x1=r.cx+w/2;r.y0=r.cy-h/2;r.y1=r.cy+h/2;r.big=a>500;r.cuts=[];r.id=L.rooms.indexOf(r)}
  for(const[a,b,d]of P.links){const ver=d[0]===0,hw=52;let s,q;
   if(ver){const lo=Math.max(a.x0,b.x0)+hw+26,hi=Math.min(a.x1,b.x1)-hw-26;s=Math.min(hi,Math.max(lo,(a.cx+b.cx)/2+(f<3?rr(-50,50):0)));const[t,u]=d[1]<0?[b.y1,a.y0]:[a.y1,b.y0];q=[s-hw,t-C,s+hw,u+C]}
   else{const lo=Math.max(a.y0,b.y0)+hw+20,hi=Math.min(a.y1,b.y1)-hw-20;s=Math.min(hi,Math.max(lo,(a.cy+b.cy)/2+rr(-40,40)));const[t,u]=d[0]>0?[a.x1,b.x0]:[b.x1,a.x0];q=[t-C,s-hw,u+C,s+hw]}
   const lane={q,ver,a,b,main:b.main>=0};L.lanes.push(lane);for(const[r,sd,o]of[[a,d[2],b],[b,d[3],a]])r.doors.push({sd,s,hw,to:o,x:sd==='E'?r.x1:sd==='W'?r.x0:s,y:sd==='S'?r.y1:sd==='N'?r.y0:s})}
+}
+function makeTemple(f,seed){const R=rng(seed),rr=(a,b)=>a+R()*(b-a),L=blank(f,seed,0,LOOK[f]);lay(L,R,rr);
  // uneven corners so that yards are not plain boxes
  for(const r of L.rooms)if(r.big&&f<3)for(const[u,v]of[[0,0],[1,0],[0,1],[1,1]]){if(R()<.42)continue;const w=rr(50,118),h=rr(32,66),q=[u?r.x1-w:r.x0,v?r.y1-h:r.y0,u?r.x1:r.x0+w,v?r.y1:r.y0+h];if(r.k==='exit'&&!v)continue;if(r.doors.some(d=>d.x>q[0]-d.hw-24&&d.x<q[2]+d.hw+24&&d.y>q[1]-d.hw-20&&d.y<q[3]+d.hw+20))continue;r.cuts.push(q)}
  // where one can walk
@@ -36,10 +40,11 @@ function makeFloor(f,seed){const R=rng(seed),rr=(a,b)=>a+R()*(b-a),L={f,seed,pro
  const W=(i,j)=>i>=0&&j>=0&&i<gw&&j<gh&&open[j*gw+i];
  dress(L,R,rr,W);for(const q of L.hard)fill(q,0);clutter(L,rng(seed^0x51f3));
  L.map=paint(L,R,open);
- // coarse grid for finding the way
- const fw=L.fw=Math.ceil(L.w/FC),fh=L.fh=Math.ceil(L.h/FC);L.stone=new Uint8Array(fw*fh);for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const x=(i+.5)*FC,y=(j+.5)*FC;for(const p of L.solid)if(Math.hypot(x-p[1],(y-p[2])/KD)<p[3]+13){L.stone[j*fw+i]=1;break}}
- L.free=new Uint8Array(fw*fh);refresh(L);return L}
-function refresh(L){const{gw,gh,wk,fw,fh}=L;for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){let n=0;for(let b=0;b<3;b++)for(let a=0;a<3;a++){const x=i*3+a,y=j*3+b;if(x<gw&&y<gh&&wk[y*gw+x])n++}L.free[j*fw+i]=n>7&&!L.stone[j*fw+i]?1:0}}
+ coarse(L);return L}
+// coarse grid for finding the way
+function coarse(L){const fw=L.fw=Math.ceil(L.w/FC),fh=L.fh=Math.ceil(L.h/FC);L.stone=new Uint8Array(fw*fh);for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const x=(i+.5)*FC,y=(j+.5)*FC;for(const p of L.solid)if(Math.hypot(x-p[1],(y-p[2])/KD)<p[3]+13){L.stone[j*fw+i]=1;break}}
+ L.free=new Uint8Array(fw*fh);refresh(L)}
+function refresh(L){const{gw,gh,wk,fw,fh}=L;for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){let n=0;for(let b=0;b<3;b++)for(let a=0;a<3;a++){const x=i*3+a,y=j*3+b;if(x<gw&&y<gh&&wk[y*gw+x])n++}L.free[j*fw+i]=n>(L.pl?8:7)&&!L.stone[j*fw+i]?1:0}}
 // things that break: heaps along the edges, and powder jars out in the open where a fight will be. Own dice, so yards stay as they were.
 function clutter(L,R){const B=L.br=[],rr=(a,b)=>a+R()*(b-a),far=(x,y,m)=>!B.some(b=>Math.hypot(b.x-x,(b.y-y)/KD)<m),
   fits=(r,x,y,g=19)=>x>r.x0+16&&x<r.x1-16&&y>r.y0+14&&y<r.y1-14&&ok(L,x,y,15)&&!r.cuts.some(q=>x>q[0]-12&&x<q[2]+12&&y>q[1]-10&&y<q[3]+10)&&!r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<d.hw+42)&&!L.solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+17)&&(!r.sx||Math.hypot(r.sx-x,(r.sy-y)/KD)>78)&&far(x,y,g);
@@ -85,12 +90,81 @@ function dress(L,R,rr,W){const{props,solid,fire,rooms,w,h}=L,pick=a=>a[R()*a.len
  const near=(x,y,ax,up,dn)=>{for(let v=-up;v<=dn;v+=C*2)for(let u=-ax;u<=ax;u+=C*2)if(W((x+u)/C|0,(y+v)/C|0))return 1;return 0};
  for(let y=60;y<h+40;y+=66)for(let x=-10;x<w+40;x+=92){const a=x+rr(-34,34),b=y+rr(-24,24);if(near(a,b,62,118,40))continue;if(R()<.82){const q=R();put(q<.44?'p_tree2':q<.74?'p_tree3':q<.88?'p_tree0':'p_tree1',a,b)}}
 }
+// ---- the valley of tigers: clearings instead of yards, crags instead of walls, and grass that stands higher than a wolf
+const MAINV=[['start','fight','fight','lock','exit'],['start','fight','lock','elite','fight','exit'],['start','lock','elite','fight','lock','exit']],SIDEV=[['shrine','chest'],['shrine','chest'],['shrine','chest','chest']];
+const LOOKV=[{b:1,tint:[1.08,1.01,.90],amb:[.014,.010,.002]},{b:1,tint:[.94,1.02,1.0],amb:[.002,.011,.013]},{b:1,tint:[1.10,.94,.86],amb:[.020,.006,.002]},{b:1,tint:[1.05,.95,.90],amb:[.016,.008,.008]}];
+const GRASS=[.46,.38,.32,.38],THEMEV=[['open','pines','cairn','logs'],['hosik','bones','cairn','logs'],['camp','rocks','bones','pines']];
+function makeValley(f,seed){const R=rng(seed^0x3a17),rr=(a,b)=>a+R()*(b-a),L=blank(f,seed,1,LOOKV[f]);lay(L,R,rr,MAINV,SIDEV);const{rooms,lanes}=L,sx=R()*999,sy=R()*999;
+ // smooth noise, 0 to 1
+ const h1=(a,b)=>{let t=Math.imul(a*374761393+b*668265263+seed|0,1274126177);t=Math.imul(t^t>>>13,1103515245);return((t^t>>>16)>>>0)/4294967296},nz=(x,y)=>{x+=sx;y+=sy;const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return(h1(i,j)*(1-u)+h1(i+1,j)*u)*(1-v)+(h1(i,j+1)*(1-u)+h1(i+1,j+1)*u)*v},fb=(x,y)=>nz(x,y)*.62+nz(x*2.3+9,y*2.3)*.38;
+ const gw=L.gw=Math.ceil(L.w/C),gh=L.gh=Math.ceil(L.h/C),wk=L.wk=new Uint8Array(gw*gh),way=new Float32Array(gw*gh);
+ const each=(x0,y0,x1,y1,g)=>{for(let j=Math.max(1,y0/C|0);j<Math.min(gh-1,Math.ceil(y1/C));j++)for(let i=Math.max(1,x0/C|0);i<Math.min(gw-1,Math.ceil(x1/C));i++)g((i+.5)*C,(j+.5)*C,j*gw+i)};
+ for(const r of rooms){r.hw=(r.x1-r.x0)/2;r.hh=(r.y1-r.y0)/2;const q=r.big?.24:.16;each(r.x0,r.y0,r.x1,r.y1,(x,y,k)=>{const u=Math.abs(x-r.cx)/r.hw,v=Math.abs(y-r.cy)/r.hh;if(Math.pow(u**3.4+v**3.4,1/3.4)<1.04-q*fb(x/84,y/60))wk[k]=1})}
+ // a lane runs on into both clearings, so that no edge can close it; a trodden way winds from middle to middle
+ for(const l of lanes){const[a,b,c,d]=l.q,m=(a+c)/2,n=(b+d)/2,e=l.ver?96:120;each(l.ver?a:a-e,l.ver?b-e*.8:b,l.ver?c:c+e,l.ver?d+e*.8:d,(x,y,k)=>{const o=l.ver?Math.abs(x-m):Math.abs(y-n);if(o<52-15*fb(x/40+7,y/34))wk[k]=1})}
+ // and from every way in there is open ground to the middle
+ for(const r of rooms)for(const d of r.doors){const n=Math.ceil(Math.hypot(r.cx-d.x,r.cy-d.y)/10);for(let t=0;t<=n;t++){const x=d.x+(r.cx-d.x)*t/n,y=d.y+(r.cy-d.y)*t/n;each(Math.max(r.x0,x-50),Math.max(r.y0,y-36),Math.min(r.x1,x+50),Math.min(r.y1,y+36),(X,Y,k)=>{if(Math.hypot(X-x,(Y-y)/KD)<44+6*fb(X/40,Y/30))wk[k]=1})}}
+ // no thorns and no nicks along the edge to catch on
+ for(let q=0;q<3;q++){const a=Uint8Array.from(wk);for(let j=2;j<gh-2;j++)for(let i=2;i<gw-2;i++){let n=0;for(let v=-2;v<3;v++)for(let u=-2;u<3;u++)n+=a[(j+v)*gw+i+u];wk[j*gw+i]=n>12?1:0}}
+ const open=Uint8Array.from(wk),W=(i,j)=>i>=0&&j>=0&&i<gw&&j<gh&&open[j*gw+i];
+ const trail=(x0,y0,x1,y1,w)=>{const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,n=Math.ceil(l/9),b=(R()-.5)*Math.min(90,l*.3);for(let t=0;t<=n;t++){const q=t/n,o=Math.sin(q*Math.PI)*b,x=x0+dx*q-dy/l*o,y=y0+dy*q+dx/l*o*KD;each(x-w,y-w,x+w,y+w,(X,Y,k)=>{const g=1-Math.hypot(X-x,(Y-y)/KD)/w;if(g>0)way[k]=Math.max(way[k],Math.min(1,g*2))})}};
+ for(const r of rooms)for(const d of r.doors)trail(d.x,d.y,r.k==='shrine'||r.k==='chest'?r.cx:r.cx+rr(-30,30),r.cy+rr(-14,14),34);for(const l of lanes){const[a,b,c,d]=l.q;l.ver?trail((a+c)/2,b,(a+c)/2,d,34):trail(a,(b+d)/2,c,(b+d)/2,34)}
+ dressValley(L,R,rr,W,fb,way);for(const q of L.hard)each(...q,(x,y,k)=>wk[k]=0);strew(L,rng(seed^0x51f3));L.map=paint(L,R,open,way);coarse(L);grass(L,R,rr,fb,way);return L}
+function dressValley(L,R,rr,W,fb,way){const{props,solid,fire,rooms,w,h,gw,gh,f}=L,pick=a=>a[R()*a.length|0];
+ const put=(n,x,y,r=0)=>{const p=[n,x,y,r];props.push(p);if(r)solid.push(p);return p};
+ const clear=(r,x,y,m=92)=>ok(L,x,y,18)&&!r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<m+d.hw*.4)&&!solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+34);
+ const thing=(r,n,x,y,q,m)=>{if(clear(r,x,y,m)){put(n,x,y,q);return 1}return 0},torch=(r,x,y)=>{if(clear(r,x,y,60)){put('p_torch',x,y,9);fire.push([x,y,34,168,1.9])}};
+ const at_=(r,a,b)=>[r.cx+a*r.hw,r.cy+b*r.hh];
+ const SET={
+  open:r=>{thing(r,pick(['p_rock1','p_redpine']),...at_(r,rr(-.3,.3),rr(-.3,.1)),20);torch(r,...at_(r,-.62,-.44));torch(r,...at_(r,.62,.40))},
+  pines:r=>{for(const[a,b]of[[-.52,-.34],[.5,-.40],[.12,.30],[-.36,.44]])if(R()<.85)thing(r,'p_redpine',...at_(r,a+rr(-.08,.08),b+rr(-.08,.08)),14);torch(r,...at_(r,rr(-.12,.12),-.1));torch(r,...at_(r,.72,.2))},
+  cairn:r=>{thing(r,'p_cairn',...at_(r,rr(-.12,.12),-.12),25);torch(r,...at_(r,-.24,.06));torch(r,...at_(r,.24,.02));for(const s of[-1,1])thing(r,'p_jang',...at_(r,s*.62,-.36),8)},
+  logs:r=>{for(const[a,b]of[[-.42,-.14],[.40,.24],[.08,-.42]])if(thing(r,'p_trunk',...at_(r,a,b),0)){const[x,y]=at_(r,a,b);solid.push(['',x-13,y,9],['',x+13,y,9])}torch(r,...at_(r,-.12,.1));torch(r,...at_(r,.66,-.36));thing(r,'p_rock0',...at_(r,-.66,.40),15)},
+  hosik:r=>{const n=2+(R()*2|0);for(let i=0;i<n;i++)if(thing(r,'p_hosik',...at_(r,(i-(n-1)/2)*.62+rr(-.06,.06),-.18+(i&1)*.36),25))fire.push([...at_(r,(i-(n-1)/2)*.62,-.02+(i&1)*.36),20,104,.8,2]);thing(r,'p_bones',...at_(r,rr(-.6,.6),.5),0);torch(r,...at_(r,.74,-.34));torch(r,...at_(r,-.74,.3))},
+  bones:r=>{for(const[a,b]of[[-.46,-.24],[.38,-.34],[.10,.34],[-.24,.46],[.62,.30]])if(R()<.8)put('p_bones',...at_(r,a+rr(-.06,.06),b+rr(-.06,.06)));thing(r,'p_rock1',...at_(r,rr(-.2,.2),-.04),21);torch(r,...at_(r,-.62,.2));torch(r,...at_(r,.5,-.02))},
+  camp:r=>{torch(r,...at_(r,-.10,-.06));torch(r,...at_(r,.16,.10));for(const s of[-1,1])if(thing(r,'p_trunk',...at_(r,s*.30,.02),0)){const[x,y]=at_(r,s*.30,.02);solid.push(['',x-13,y,9],['',x+13,y,9])}torch(r,...at_(r,-.68,-.40));torch(r,...at_(r,.68,.36));thing(r,'p_bones',...at_(r,.5,-.4),0)},
+  rocks:r=>{for(const[a,b]of[[-.44,-.26],[.42,-.30],[-.06,.18],[.56,.34],[-.58,.36]])if(R()<.8)thing(r,R()<.6?'p_rock1':'p_rock0',...at_(r,a+rr(-.06,.06),b+rr(-.06,.06)),19);torch(r,...at_(r,.1,-.36));torch(r,...at_(r,-.2,.5))}};
+ // the way on: a rope between two posts, or the black mouth of the den
+ const mouth=r=>{const den=f>1,x=r.cx,j0=r.cy/C|0;let j=j0;while(W(x/C|0,j-1))j--;const y=j*C;put(den?'p_den':'p_pass',x,y-(den?24:6));r.hall=den?[x-168,x+168]:[x-62,x+62];r.top=y;if(den){fire.push([x-44,y+4,24,120,1,3],[x+44,y+4,24,120,1,3]);torch(r,x-118,y+34);torch(r,x+118,y+34)}else{torch(r,x-84,y+26);torch(r,x+84,y+26)}};
+ const bag=[];const next=()=>{if(!bag.length)bag.push(...(THEMEV[f]||['bones']).slice().sort(()=>R()-.5));return bag.pop()};
+ for(const r of rooms){
+  if(r.k==='start'){torch(r,...at_(r,-.52,-.42));torch(r,...at_(r,.52,-.42));if(f<3){thing(r,'p_jang',...at_(r,-.6,.3),8);thing(r,'p_jang',...at_(r,.6,.3),8)}r.set='start'}
+  else if(r.k==='shrine'){r.sx=r.cx;r.sy=r.doors[0].sd==='N'?r.cy+6:r.cy-30;put('p_shrine',r.sx,r.sy);L.hard.push([r.sx-26,r.sy-14,r.sx+26,r.sy+13]);fire.push([r.sx,r.sy+22,24,150,1.5,1]);for(const s of[-1,1])torch(r,r.cx+s*r.hw*.56,r.cy+r.hh*.40);thing(r,'p_cairn',r.cx+r.hw*.62,r.cy-r.hh*.22,25,70);r.set='shrine'}
+  else if(r.k==='chest'){r.sx=r.cx;r.sy=r.cy-6;r.chest=put('p_chest0',r.sx,r.sy,17);fire.push([r.sx,r.sy+20,22,110,.9,1]);thing(r,'p_bones',r.cx-r.hw*.5,r.cy+r.hh*.4,0,60);thing(r,'p_bones',r.cx+r.hw*.5,r.cy-r.hh*.2,0,60);torch(r,r.cx-r.hw*.58,r.cy-r.hh*.36);r.set='chest'}
+  else if(r.k==='boss'){mouth(r);for(const s of[-1,1]){thing(r,'p_hosik',r.cx+s*r.hw*.62,r.cy-r.hh*.42,25);thing(r,'p_rock1',r.cx+s*r.hw*.30,r.cy+r.hh*.10,21);torch(r,r.cx+s*r.hw*.80,r.cy+r.hh*.02);torch(r,r.cx+s*r.hw*.44,r.cy+r.hh*.70);put('p_bones',r.cx+s*r.hw*.24,r.cy-r.hh*.56);put('p_bones',r.cx+s*r.hw*.70,r.cy+r.hh*.44)}r.set='boss'}
+  else if(r.k==='exit'){mouth(r);for(const s of[-1,1]){torch(r,...at_(r,s*.66,.34));thing(r,f?'p_hosik':'p_redpine',...at_(r,s*.56,-.22),f?25:14);if(f>1)put('p_bones',...at_(r,s*.3,.3))}r.set='exit'}
+  else{r.set=r.k==='elite'?(f>1?'bones':'hosik'):next();SET[r.set](r)}}
+ for(const l of L.lanes)if(l.ver&&l.main){const x=(l.q[0]+l.q[2])/2,y=(l.q[1]+l.q[3])/2;if(!l.b.hall||l.b.k!=='exit')put('p_pass',x,y)}
+ // crags along the far edge, whatever its shape; side edges get steep rock, and trees that lean over it
+ const wl=[],free_=(x,y,a,b)=>!wl.some(p=>Math.abs(p[0]-x)<a&&Math.abs(p[1]-y)<b),HL=rooms.filter(r=>r.hall);
+ for(let i=2;i<gw;i+=3)for(let j=1;j<gh;j++)if(W(i,j)&&!W(i,j-1)){const x=i*C+rr(-6,6),y=j*C-17;if(HL.some(r=>Math.abs(r.top-j*C)<70&&x>r.hall[0]-18&&x<r.hall[1]+18)||!free_(x,y,58,30))continue;wl.push([x,y]);if(R()<.11){put('p_rock1',x-14,y+4);put('p_redpine',x+16,y-16)}else put(R()<.5?'p_cliff0':'p_cliff1',x,y)}
+ for(const sd of[-1,1])for(let j=2;j<gh;j+=3)for(let i=1;i<gw-1;i++)if(W(i,j)&&!W(i+sd,j)){const x=(i+(sd>0?1:0))*C+sd*17,y=j*C+rr(-5,5);if(!free_(x,y,34,42))continue;wl.push([x,y]);const q=R();put(q<.62?'p_cliffv':q<.84?'p_rock1':'p_rock0',x,y)}
+ for(let i=3;i<gw;i+=5)for(let j=1;j<gh-1;j++)if(W(i,j)&&!W(i,j+1)){const x=i*C+rr(-14,14),y=(j+1)*C+15;if(!free_(x,y,86,40)||R()<.3)continue;wl.push([x,y]);const q=R();put(q<.42?'p_rock0':q<.74?'p_trunk':'p_jang',x,y)}
+ const near=(x,y,ax,up,dn)=>{for(let v=-up;v<=dn;v+=C*2)for(let u=-ax;u<=ax;u+=C*2)if(W((x+u)/C|0,(y+v)/C|0))return 1;return 0};
+ for(let y=60;y<h+40;y+=62)for(let x=-10;x<w+40;x+=86){const a=x+rr(-32,32),b=y+rr(-22,22);if(near(a,b,58,124,40))continue;if(R()<.86){const q=R();put(q<.42?'p_redpine':q<.62?'p_tree2':q<.76?'p_tree1':q<.86?'p_tree0':'p_rock1',a,b)}}}
+// heaps left by the hunters who went in, along the edges, and a jar or two of their powder
+function strew(L,R){const B=L.br=[],rr=(a,b)=>a+R()*(b-a),edge=(x,y)=>!ok(L,x,y,44),fits=(r,x,y,g=19)=>ok(L,x,y,15)&&!r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<d.hw+46)&&!L.solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+17)&&(!r.sx||Math.hypot(r.sx-x,(r.sy-y)/KD)>78)&&!B.some(b=>Math.hypot(b.x-x,(b.y-y)/KD)<g),kind=()=>{const x=R();return x<.52?'straw':x<.84?'crate':'pot'};
+ for(const r of L.rooms){const n={start:1,fight:3,lock:3,elite:2,exit:2,shrine:1,chest:2,boss:3}[r.k]+(r.set==='camp'?2:0)||0;
+  for(let i=0;i<n;i++)for(let t=0;t<60;t++){const x=rr(r.x0+20,r.x1-20),y=rr(r.y0+16,r.y1-16);if(!fits(r,x,y,90)||!edge(x,y)&&r.set!=='camp')continue;const main=kind(),m=2+R()*3|0;B.push({k:main,x,y});for(let q=0,c=1;q<18&&c<m;q++){const a=rr(0,6.28),d=rr(23,46),X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d*KD;if(fits(r,X,Y)){B.push({k:R()<.68?main:kind(),x:X,y:Y});c++}}break}
+  if(/fight|lock|elite|exit/.test(r.k)&&(r.set==='camp'||R()<.6))for(let t=0;t<20;t++){const x=rr(r.x0+80,r.x1-80),y=rr(r.y0+70,r.y1-60);if(fits(r,x,y,120)){B.push({k:'powder',x,y});break}}}}
+// silver grass: in drifts, thicker along the edges, never on the trodden way. rg finds the clumps near a spot
+const RC=32,rk=(x,y)=>(y/RC|0)*512+(x/RC|0);
+function grass(L,R,rr,fb,way){const A=L.reeds=[],{gw,f}=L,put=(x,y,o)=>{const q=R();A.push({x,y,k:q<.5?0:q<.86?1:2,c:0,b:0,d:R()<.5?-1:1,o})};
+ for(const r of L.rooms){const small=!r.big&&r.k!=='boss',th=1-(small?.26:GRASS[f]*(r.k==='start'?.5:r.set==='open'?1.18:r.set==='camp'?.55:1));
+  for(let y=r.y0+6,n=0;y<r.y1;y+=13,n++)for(let x=r.x0+8+(n&1)*9;x<r.x1;x+=19){const X=x+rr(-6,6),Y=y+rr(-4,4);if(!ok(L,X,Y,8)||way[(Y/C|0)*gw+(X/C|0)]>.25)continue;
+   const u=Math.hypot((X-r.cx)/r.hw,(Y-r.cy)/r.hh),e=r.k==='boss'?(u>.42&&u<.92?.10:-.3):(u-.62)*.34;if(fb(X/104+40,Y/70)+e<th+rr(-.05,.05))continue;
+   if(r.sx&&Math.hypot(r.sx-X,(r.sy-Y)/KD)<74||L.solid.some(p=>Math.hypot(p[1]-X,(p[2]-Y)/KD)<p[3]+13)||L.br.some(b=>Math.hypot(b.x-X,(b.y-Y)/KD)<17))continue;put(X,Y,0)}}
+ A.sort((a,b)=>a.y-b.y);const G=L.rg=new Map;for(const r of A){const k=rk(r.x,r.y);let c=G.get(k);if(!c)G.set(k,c=[]);c.push(r)}}
+const eachReed=(L,x,y,r,f)=>{const G=L.rg;if(!G)return;const q=r*KD;for(let j=(y-q)/RC|0;j<=(y+q)/RC;j++)for(let i=(x-r)/RC|0;i<=(x+r)/RC;i++){const c=G.get(j*512+i);if(c)for(const a of c)if(!a.c)f(a)}};
+// how deep in the grass a spot is: the number of standing clumps around it
+const hidden=(L,x,y)=>{let n=0;eachReed(L,x,y,22,a=>{const u=a.x-x,v=(a.y-y)/KD;if(u*u+v*v<484)n++});return n};
 // the map the ground shader reads
-function paint(L,R,open){const{gw,gh,rooms,lanes}=L,n=gw*gh,G=new Float32Array(n),A=new Float32Array(n),I=Float32Array.from(open);
+function paint(L,R,open,way){const{gw,gh,rooms,lanes}=L,n=gw*gh,G=new Float32Array(n),A=new Float32Array(n),I=Float32Array.from(open);
  const box=(a,x0,y0,x1,y1,v)=>{for(let j=Math.max(0,y0/C|0);j<Math.min(gh,y1/C);j++)for(let i=Math.max(0,x0/C|0);i<Math.min(gw,x1/C);i++)a[j*gw+i]=Math.max(a[j*gw+i],v)};
- for(const r of rooms){const dirt=['tree','chest','shrine','bare'].includes(r.set);if(!dirt)box(G,r.x0+22,r.y0-10,r.x1-22,r.y1-20,.92);else if(r.set==='bare')box(G,r.cx-r.hw*.5,r.cy-r.hh*.5,r.cx+r.hw*.5,r.cy+r.hh*.5,.8);
+ if(way)G.set(way);else{for(const r of rooms){const dirt=['tree','chest','shrine','bare'].includes(r.set);if(!dirt)box(G,r.x0+22,r.y0-10,r.x1-22,r.y1-20,.92);else if(r.set==='bare')box(G,r.cx-r.hw*.5,r.cy-r.hh*.5,r.cx+r.hw*.5,r.cy+r.hh*.5,.8);
   for(const d of r.doors){const a=d.hw*.62;if(d.sd==='N'||d.sd==='S'){box(G,d.s-a,Math.min(d.y,r.cy),d.s+a,Math.max(d.y,r.cy),1);box(G,Math.min(d.s,r.cx)-a,r.cy-a*.7,Math.max(d.s,r.cx)+a,r.cy+a*.7,1)}else{box(G,Math.min(d.x,r.cx),d.s-a*.7,Math.max(d.x,r.cx),d.s+a*.7,1);box(G,r.cx-a,Math.min(d.s,r.cy),r.cx+a,Math.max(d.s,r.cy),1)}}if(r.set==='shrine')box(G,r.sx-60,r.sy-30,r.sx+60,r.sy+50,1)}
- for(const l of lanes){const[a,b,c,d]=l.q,m=l.ver?(c-a)*.19:0,k=l.ver?0:(d-b)*.22;box(G,a+m,b+k,c-m,d-k,l.main?1:.62);box(A,a,b,c,d,1)}
+ for(const l of lanes){const[a,b,c,d]=l.q,m=l.ver?(c-a)*.19:0,k=l.ver?0:(d-b)*.22;box(G,a+m,b+k,c-m,d-k,l.main?1:.62)}}
+ for(const l of lanes)box(A,...l.q,1);
  const blur=(a,r)=>{const t=new Float32Array(n);for(let j=0;j<gh;j++){let s=0;for(let i=-r;i<gw;i++){if(i+r<gw)s+=a[j*gw+i+r];if(i-r-1>=0)s-=a[j*gw+i-r-1];if(i>=0)t[j*gw+i]=s/(2*r+1)}}const o=new Float32Array(n);for(let i=0;i<gw;i++){let s=0;for(let j=-r;j<gh;j++){if(j+r<gh)s+=t[(j+r)*gw+i];if(j-r-1>=0)s-=t[(j-r-1)*gw+i];if(j>=0)o[j*gw+i]=s/(2*r+1)}}return o};
  const r1=blur(I,1),g1=blur(blur(G,1),1),b1=blur(blur(I,9),8),a1=blur(A,3),d=new Uint8Array(n*4);for(let i=0;i<n;i++){d[i*4]=r1[i]*255;d[i*4+1]=g1[i]*255;d[i*4+2]=Math.min(255,b1[i]*560);d[i*4+3]=a1[i]*255}return{w:gw,h:gh,d}}
 // ---- moving about
@@ -109,7 +183,7 @@ function doors(L,r,shut){const{gw,wk}=L;if(shut){r.bar=[];for(const d of r.doors
 const inside=(r,x,y,m=0)=>x>r.x0+m&&x<r.x1-m&&y>r.y0+m*KD&&y<r.y1-m*KD;
 // a free spot in a yard, not too close to (x,y)
 function spot(L,r,x,y,m=120){for(let q=0;q<60;q++){const a=r.x0+24+Math.random()*(r.x1-r.x0-48),b=r.y0+18+Math.random()*(r.y1-r.y0-34);if(!L.free[(b/FC|0)*L.fw+(a/FC|0)]||!ok(L,a,b,14))continue;if(Math.hypot(a-x,(b-y)/KD)<m*(1-q/70))continue;return[a,b]}return nearest(L,r.cx,r.cy)}
-return{makeFloor,refresh,at,ok,slide,see,flow,step,doors,inside,spot,nearest,NAME:['1구역','2구역','3구역','법당'],PLACE:['절 입구','천왕문','탑 마당','목 없는 주지가 기다린다']}})();
+return{makeFloor,refresh,at,ok,slide,see,flow,step,doors,inside,spot,nearest,eachReed,hidden}})();
 // ---- powers that last for one run only: name, what each level does, small picture
 const POW={
  wind:['칼바람',l=>`3번째 베기가 앞으로 날아가 벤다. 피해 ${20+l*14}`,'M3 12h15a5 5 0 1 0-5-5M3 18h22a4 4 0 1 1-4 5M3 24h9'],
@@ -132,3 +206,9 @@ const POWH={
  quick:['빠른 손',l=>`쏘는 속도 +${l*13}%`],
  toll:['범종',l=>`몰이가 끝나면 종소리가 퍼진다. 피해 ${20+l*20}`]};
 const PMAX=3;
+// ---- where one can go. up: how many laps ahead of the temple the first lap here is
+const PLACES=[
+ {n:'폐사찰',of:'귀신',area:['1구역','2구역','3구역','법당'],sub:['절 입구','천왕문','탑 마당','목 없는 주지가 기다린다'],next:['','천왕문이에요','탑 마당이에요'],last:'주지가 기다리는 법당이에요',boss:'목 없는 주지',bs:'주지',line:'불타 버린 절의 마지막 주인',up:0,
+  lead:{elite:['s','무너진 사천왕상'],exit:['o','두억시니가 길을 막는다'],boss:['z']},t:'무너진 절. 원귀와 꼭두가 떼로 나오고, 길은 갈 때마다 바뀌어요.'},
+ {n:'범골',of:'짐승',area:['1구역','2구역','3구역','범굴'],sub:['산어귀 억새밭','호식총 골짜기','범굴 앞','산군이 기다린다'],next:['','호식총 골짜기예요','범굴 앞이에요'],last:'산군이 기다리는 범굴이에요',boss:'산군',bs:'산군',line:'사람을 먹고 커진 외눈 범',up:1,
+  lead:{elite:['B','덫을 문 곰'],exit:['A','우두머리 늑대가 길을 막는다'],boss:['L']},t:'짐승이 억새에 숨어요. 폐사찰 2바퀴째만큼 세고, 장비도 그만큼 잘 나와요.'}];
