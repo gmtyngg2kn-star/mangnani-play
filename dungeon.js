@@ -171,7 +171,7 @@ function paint(L,R,open,way){const{gw,gh,rooms,lanes}=L,n=gw*gh,G=new Float32Arr
 const at=(L,x,y)=>x>=0&&y>=0&&x<L.w&&y<L.h&&L.wk[(y/C|0)*L.gw+(x/C|0)];
 const ok=(L,x,y,r)=>at(L,x-r,y)&&at(L,x+r,y)&&at(L,x,y-r*KD)&&at(L,x,y+r*KD);
 // carry o from (x,y) to where it now stands, sliding along edges
-function slide(L,o,x,y,r){const dx=o.x-x,dy=o.y-y,n=Math.min(12,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/6));if(!n)return 0;if(!ok(L,x,y,r)){if(ok(L,o.x,o.y,r))return 0;const p=nearest(L,x,y);o.x+=(p[0]-o.x)*.25;o.y+=(p[1]-o.y)*.25;return 1}let hit=0;for(let i=0;i<n;i++){if(ok(L,x+dx/n,y,r))x+=dx/n;else hit=1;if(ok(L,x,y+dy/n,r))y+=dy/n;else hit=1}o.x=x;o.y=y;return hit}
+function slide(L,o,x,y,r){const dx=o.x-x,dy=o.y-y,n=Math.min(48,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/6));if(!n)return 0;if(!ok(L,x,y,r)){if(ok(L,o.x,o.y,r))return 0;const p=nearest(L,x,y);o.x+=(p[0]-o.x)*.25;o.y+=(p[1]-o.y)*.25;return 1}let hit=0;for(let i=0;i<n;i++){if(ok(L,x+dx/n,y,r))x+=dx/n;else hit=1;if(ok(L,x,y+dy/n,r))y+=dy/n;else hit=1}o.x=x;o.y=y;return hit}
 function nearest(L,x,y){const a=x/FC|0,b=y/FC|0;let m=1e9,q=[L.rooms[0].cx,L.rooms[0].cy];for(let r=0;r<9;r++){for(let j=b-r;j<=b+r;j++)for(let i=a-r;i<=a+r;i++){if(i<0||j<0||i>=L.fw||j>=L.fh||Math.max(Math.abs(i-a),Math.abs(j-b))!==r||!L.free[j*L.fw+i])continue;const u=(i+.5)*FC,v=(j+.5)*FC,d=Math.hypot(u-x,v-y);if(d<m){m=d;q=[u,v]}}if(m<1e9)break}return q}
 const see=(L,x,y,u,v)=>{const n=Math.ceil(Math.hypot(u-x,v-y)/9);for(let i=1;i<n;i++)if(!at(L,x+(u-x)*i/n,y+(v-y)*i/n))return false;return true};
 // steps to (x,y) from everywhere

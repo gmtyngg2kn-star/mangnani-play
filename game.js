@@ -26,9 +26,9 @@ const rock=(x,y,r)=>SOLID.some(p=>p[3]>8&&Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+r)
 // what is being done (pt), for how long (pd), what was done last
 const cast=(e,p,t)=>{e.st='cast';e.t=0;e.pt=p;e.pd=t;e.n=0;e.jz=0;e.last=p};
 const landing=(e,q)=>!LV?[cl(q[0],40,WW-40),cl(q[1],245,WH-40)]:e.rm&&!DGN.inside(e.rm,q[0],q[1],20)||!DGN.ok(LV,q[0],q[1],14)?DGN.nearest(LV,q[0],q[1]):q;
-const aimLeap=(e,x,y,a)=>{e.gx=x;e.gy=y;e.ox=e.x;e.oy=e.y;e.a=a};
-// from where it stood to where it aimed, between two moments of the cast; true when it lands
-const leapTo=(e,t0,t1,h)=>{if(e.t<t0||e.gx===undefined)return false;const u=Math.min(1,(e.t-t0)/(t1-t0)),x=e.ox+(e.gx-e.ox)*u,y=e.oy+(e.gy-e.oy)*u;e.jz=Math.sin(u*Math.PI)*h;if(!LV||DGN.ok(LV,x,y,12)){e.x=x;e.y=y}if(u<1)return false;e.jz=0;e.gx=undefined;BEOM.mow(e.x,e.y,e.k.r+24);return true};
+const aimLeap=(e,x,y,a)=>{e.gx=x;e.gy=y;e.ox=undefined;e.a=a};
+// from where it stands to where it aimed, between two moments of the cast; true when it lands
+const leapTo=(e,t0,t1,h)=>{if(e.t<t0||e.gx===undefined)return false;if(e.ox===undefined){e.ox=e.x;e.oy=e.y}const u=Math.min(1,(e.t-t0)/(t1-t0)),x=e.ox+(e.gx-e.ox)*u,y=e.oy+(e.gy-e.oy)*u;e.jz=Math.sin(u*Math.PI)*h;e.x=x;e.y=y;if(u<1)return false;e.jz=0;e.gx=undefined;BEOM.mow(e.x,e.y,e.k.r+24);return true};
 // walks up to `near`, round walls when it must
 const stalk=(e,dt,d,a,k,near)=>{const v=e.k.sp*k,w=LV&&!DGN.see(LV,e.x,e.y,H.x,H.y)&&FF?DGN.step(LV,FF,e.x,e.y):null,b=w===null?a:w;if(d>near)go(e,b,v,dt)||go(e,b+.8,v,dt)||go(e,b-.8,v,dt)||go(e,b+1.6,v,dt)||go(e,b-1.6,v,dt);e.a+=wrap(a-e.a)*Math.min(1,dt*5);e.w+=dt*e.k.wf*(d>near?1:.35)};
 const anger=(e,c)=>{e.p2=1;e.cool=Math.min(e.cool,.25);SND.play('roar');for(let i=0;i<2;i++)later(i*.14,()=>fxs(2,e.x,e.y,0,100+i*50,(100+i*50)*KD,.6,c,.85));shake(9)};
@@ -189,9 +189,9 @@ function lord(e,dt,d,a){const k=e.k,P2=e.p2;
   if(e.pt==='tail'){if(on(.02))mark(e.x,e.y,106,0,.62,20);if(on(.62)){fxs(1,e.x,e.y-14,e.a+Math.PI,112,76,.32,[1,.5,.16],1,[7,1,.5,.9]);mow(e.x,e.y,104)}}
   // a leap onto where you stand. In the open once; angry, up to three times
   if(e.pt==='leap'){const n=P2?3:1,D=1.0;for(let i=0;i<n;i++){const t=i*D;if(on(t+.02)){const q=landing(e,[H.x,H.y]);mark(q[0],q[1],64,0,.84,28);aimLeap(e,q[0],q[1],ang(e.x,e.y,q[0],q[1]));SND.play('growl')}if(e.t>=t&&e.t<t+D)leapTo(e,t+.36,t+.84,64)}}
-  // into the grass: only the one eye shows. Cut the grass and it is found out
+  // into the grass: only the one eye shows. It never steps out of the grass by itself; cut the grass and it is found out
   if(e.pt==='hide'){if(!e.hd){e.hd=lair(e.rm,90)||[e.x,e.y];e.hid=0;SND.play('growl')}if(!e.hid){const b=ang(e.x,e.y,e.hd[0],e.hd[1]);if(dist(e.x,e.y,e.hd[0],e.hd[1])>22&&e.t<2.4){go(e,b,250,dt)||go(e,b+.8,250,dt)||go(e,b-.8,250,dt);face_(e,b,dt,9);e.w+=dt*16}else if(DGN.hidden(LV,e.x,e.y)>2){e.hid=1;e.t=3;SND.play('rustle')}else{e.st='walk';e.cool=.2;e.hd=null}}
-   else{if(DGN.hidden(LV,e.x,e.y)<2){e.hid=0;e.st='hit';e.t=1.5;e.dz=1.5;e.cool=.6;say('억새가 걷히자 산군이 드러났다');SND.play('tiger');tally('found');e.hd=e.hq=null;return}const q=e.hq;if(!q||dist(e.x,e.y,q[0],q[1])<16){let m=null;for(let i=0;i<8;i++){const c=lair(e.rm,60);if(c&&dist(e.x,e.y,c[0],c[1])<140){m=c;break}}e.hq=m||[e.x,e.y]}else{const b=ang(e.x,e.y,q[0],q[1]);go(e,b,64,dt)}if(e.t>4.6||d<70&&e.t>3.5){e.hid=0;e.hq=e.hd=null;cast(e,'leap',P2?3.3:1.2);return}}}
+   else{if(DGN.hidden(LV,e.x,e.y)<2){e.hid=0;e.st='hit';e.t=1.5;e.dz=1.5;e.cool=.6;say('억새가 걷히자 산군이 드러났다');SND.play('tiger');tally('found');e.hd=e.hq=null;return}const q=e.hq;if(!q||dist(e.x,e.y,q[0],q[1])<16){let m=null;for(let i=0;i<8;i++){const c=lair(e.rm,60);if(c&&dist(e.x,e.y,c[0],c[1])<140){m=c;break}}e.hq=m||[e.x,e.y]}else{const b=ang(e.x,e.y,q[0],q[1]);DGN.hidden(LV,e.x+Math.cos(b)*14,e.y+Math.sin(b)*14*KD)>2?go(e,b,64,dt):e.hq=null}if(e.t>4.6||d<70&&e.t>3.5){e.hid=0;e.hq=e.hd=null;cast(e,'leap',P2?3.3:1.2);return}}}
   // the roar: the eaten get up
   if(e.pt==='roar'){if(on(.25)){SND.play('tiger');shake(10);for(let i=0;i<3;i++)later(i*.12,()=>fxs(2,e.x,e.y-16,0,90+i*70,(90+i*70)*KD,.55,[1,.6,.3],.7))}if(on(.6)&&e.rm){for(let i=0;i<(P2?4:3);i++){const b=rr(0,TAU),q=landing(e,[H.x+Math.cos(b)*150,H.y+Math.sin(b)*150*KD]);spawn('c',q[0],q[1],e.rm).cool=rr(.6,2)}for(let i=0;i<3+dens*2;i++){const q=lair(e.rm,90);if(!q)break;arrive(spawn('y',q[0],q[1],e.rm),e.rm,1)}G.boss=e}
    if(P2&&on(.8))for(let i=0;i<8;i++){const q=i?[H.x+rr(-170,170),H.y+rr(-110,110)]:[H.x,H.y];if(DGN.at(LV,...q))mark(q[0],q[1],44,i*.16,1,22,{fall:2})}}
@@ -532,7 +532,7 @@ const grid=new Map;let FF=null,ffT=0;
 function enemies(dt){grid.clear();for(const e of E){const k=(e.x/26|0)*211+(e.y/17|0);let c=grid.get(k);if(!c)grid.set(k,c=[]);c.push(e)}
  if(LV){ffT-=dt;if(ffT<=0){ffT=.3;FF=DGN.flow(LV,H.x,H.y,FF)}if(LV.rg)BEOM.step(dt)}
  for(const e of E){const k=e.k,ox=e.lx===undefined?e.x:e.lx,oy=e.ly===undefined?e.y:e.ly;e.fl=Math.max(0,e.fl-dt*9);if(e.sp>0){e.sp-=dt*(k.big?.9:1.8);continue}
-  if(e.ro>0)e.ro-=dt;if(e.dz>0)e.dz-=dt;e.jx=0;if(!e.rs&&!e.k.big&&e.hp<e.mx*.6&&cur('rush')){e.rs=1;e.sv*=1.7}e.hc-=dt;if(e.hs>0){e.hs-=dt;e.jx=1;continue}e.x+=e.vx*dt;e.y+=e.vy*dt;const fr=Math.exp(-dt*7);e.vx*=fr;e.vy*=fr;e.cool-=dt;e.bh-=dt;let d=dist(e.x,e.y,H.x,H.y),a=ang(e.x,e.y,H.x,H.y);const d0=d;
+  if(e.ro>0)e.ro-=dt;if(e.dz>0)e.dz-=dt;e.jx=0;if(!e.rs&&!e.k.big&&e.hp<e.mx*.6&&cur('rush')){e.rs=1;e.sv*=1.7}e.hc-=dt;if(e.hs>0){e.hs-=dt;e.jx=1;continue}e.x+=e.vx*dt;e.y+=e.vy*dt;const fr=Math.exp(-dt*7);e.vx*=fr;e.vy*=fr;e.cool-=dt;e.bh-=dt;let d=dist(e.x,e.y,H.x,H.y),a=ang(e.x,e.y,H.x,H.y);
   // small foes take a companion when it is the nearer one; it cannot be hurt. The white tiger draws them from further off
   if(CT.length&&!k.big){if(e.st!=='atk'){let b=null,bd=1e9;for(const g of CT){const R0=g.tn>0?170:CST[g.k].tg;if(!R0||g.jz>0)continue;const q=dist(e.x,e.y,g.x,g.y);if(q<R0&&q<bd&&q<d+(g.k==='tw'?26:-14)){b=g;bd=q}}e.tg=b}if(e.tg){d=dist(e.x,e.y,e.tg.x,e.tg.y);a=ang(e.x,e.y,e.tg.x,e.tg.y)}}
   if(LV){e.lt-=dt;if(e.lt<=0){e.lt=rr(.2,.4);e.see=DGN.see(LV,e.x,e.y,H.x,H.y)}}
@@ -545,8 +545,9 @@ function enemies(dt){grid.clear();for(const e of E){const k=(e.x/26|0)*211+(e.y/
   else if(e.st==='atk'){foe=e;strikeBack(e,dt,d,a);foe=null}
   else walk(e,dt,d,a);
   const gx=e.x/26|0,gy=e.y/17|0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=grid.get((gx+i)*211+gy+j);if(c)for(const o of c){if(o===e)continue;const dx=e.x-o.x,dy=(e.y-o.y)/KD,q=dx*dx+dy*dy,m=e.k.r+o.k.r+3;if(q<m*m&&q>.01){const l=Math.sqrt(q),f=(m-l)/l*.36*(o.k.m/(o.k.m+e.k.m));e.x+=dx*f;e.y+=dy*f*KD}}}
-  const m=e.k.r+14;if(d0<m&&d0>.01&&H.st!=='dash'&&H.st!=='roll'){const f=(m-d0)/d0;e.x+=(e.x-H.x)*f*.6;e.y+=(e.y-H.y)*f*.6}
-  collide(e,e.k.r*.8);if(LV){if(e.k.big&&!(e.jz>8))smash(e.x,e.y,e.k.r+4,0,9,e.k.bs);DGN.slide(LV,e,ox,oy,Math.min(10,e.k.r*.7));e.lx=e.x;e.ly=e.y}else{e.x=cl(e.x,24,WW-24);e.y=cl(e.y,226,WH-22)}}
+  // the hero's body holds them off, gently: one that lands on him or runs through him is nudged, never flung
+  const up=e.k.big&&e.gx!==undefined&&e.jz>6,m=e.k.r+14,d1=dist(e.x,e.y,H.x,H.y);if(!up&&d1<m&&d1>.01&&H.st!=='dash'&&H.st!=='roll'){const f=Math.min((m-d1)*.6,240*dt)/d1;e.x+=(e.x-H.x)*f;e.y+=(e.y-H.y)*f}
+  if(!up)collide(e,e.k.r*.8);if(LV){if(e.k.big&&!(e.jz>8))smash(e.x,e.y,e.k.r+4,0,9,e.k.bs);if(!up)DGN.slide(LV,e,ox,oy,Math.min(10,e.k.r*.7));e.md=Math.hypot(e.x-ox,(e.y-oy)/KD);e.lx=e.x;e.ly=e.y}else{e.x=cl(e.x,24,WW-24);e.y=cl(e.y,226,WH-22)}}
  let n=0;for(const e of E)if(!e.dead)E[n++]=e;E.length=n}
 // ---- souls: what they do in a fight
 // 자객: up to five to leap between, each in sight of the one before; a big one may be struck again
@@ -586,7 +587,7 @@ function strikeBack(e,dt,d,a){const k=e.k,p=e.t;e.t+=dt;const hitT=k.at[0]+k.at[
   else if(d<k.reach+7&&Math.abs(wrap(a-e.a))<1.1)hitHero(k.dmg,a)}
  if(e.t>k.at.reduce((x,y)=>x+y)){e.st='walk';e.cool=e.id==='m'?rr(1.8,3):e.id==='k'?rr(1,2):rr(.5,1.3)*(k.big?1.2:1)}}
 function walk(e,dt,d,a){const k=e.k;let go=a,v=k.sp*e.sv,mv=1;
- if(!e.see){const q=FF?DGN.step(LV,FF,e.x,e.y):null;if(q===null){mv=0;e.lost=(e.lost||0)+dt;if(e.lost>2.5&&e.rm&&e.rm===LV.cur){const p=DGN.spot(LV,e.rm,H.x,H.y,90);e.x=e.lx=p[0];e.y=e.ly=p[1];e.sp=1;e.lost=0;return}}else{go=q;e.lost=0}}
+ if(!e.see){const q=FF?DGN.step(LV,FF,e.x,e.y):null;if(q===null||e.md<v*dt*.15){e.lost=(e.lost||0)+dt;if(e.lost>2.5&&e.rm&&e.rm===LV.cur){const p=DGN.spot(LV,e.rm,H.x,H.y,90);e.x=e.lx=p[0];e.y=e.ly=p[1];e.sp=1;e.lost=0;return}}else e.lost=0;if(q===null)mv=0;else go=q}
  e.a+=wrap((e.see?a:go)-e.a)*Math.min(1,dt*8);
  if(e.see&&d<k.reach&&e.cool<=0&&H.st!=='dead'){if(k.big)aimSlam(e,d,a,62);else{e.st='atk';e.t=0;e.a=a;if(e.id==='m')SND.play('mok')}return}
  if(e.see&&e.id==='k'){ // circles, then darts at the back
@@ -605,7 +606,7 @@ function named(e,dt,d,a){const k=e.k,q=k.nm.q,hot=e.hp<e.mx*.5,cast=(p,t)=>{e.st
   // 자객: vanishes, and strikes where you stood, again and again
   if(e.pt==='killer'){const st=.55;for(let i=0;i<(hot?5:3);i++){if(on(.1+i*st)){e.mx_=H.x;e.my_=H.y;mark(H.x,H.y,38,0,.46,13);after(efr(e),e.x,e.y)}if(on(.56+i*st)&&e.mx_!==undefined){const ok=!LV||DGN.ok(LV,e.mx_,e.my_,12)&&(!e.rm||DGN.inside(e.rm,e.mx_,e.my_,12));if(ok){fxs(6,(e.x+e.mx_)/2,(e.y+e.my_)/2-15,Math.atan2(e.my_-e.y,e.mx_-e.x),Math.hypot(e.mx_-e.x,e.my_-e.y)/2+12,11,.32,k.nm.c,1,[1,0,0,0]);e.x=e.lx=e.mx_;e.y=e.ly=e.my_;SND.play('dash')}}}}
   // 화적 두목: calls the band, then leaps in
-  if(e.pt==='thief'){if(on(.4)){SND.play('roar');if(e.rm)for(let i=0;i<(hot?8:5);i++){const s=DGN.spot(LV,e.rm,H.x,H.y,70);spawn('b',s[0],s[1],e.rm)}G.boss=e}if(on(.9)){mark(H.x,H.y,62,0,.7,22);e.gx=H.x;e.gy=H.y;e.ox=e.x;e.oy=e.y;e.a=a}if(e.t>.98&&e.gx!==undefined){const u=Math.min(1,(e.t-.98)/.62),x=e.ox+(e.gx-e.ox)*u,y=e.oy+(e.gy-e.oy)*u;e.jz=Math.sin(u*Math.PI)*52;if(!LV||DGN.ok(LV,x,y,12)){e.x=x;e.y=y}if(u>=1){e.jz=0;e.gx=undefined}}}
+  if(e.pt==='thief'){if(on(.4)){SND.play('roar');if(e.rm)for(let i=0;i<(hot?8:5);i++){const s=DGN.spot(LV,e.rm,H.x,H.y,70);spawn('b',s[0],s[1],e.rm)}G.boss=e}if(on(.9)){mark(H.x,H.y,62,0,.7,22);FOE.aimLeap(e,H.x,H.y,a)}FOE.leapTo(e,.98,1.6,52)}
   // 장수: a marked line, then the charge along it
   if(e.pt==='general'){if(on(.02)){e.ga=a;for(let i=1;i<6;i++)mark(e.x+Math.cos(a)*i*52,e.y+Math.sin(a)*i*52*KD,30,0,.8+i*.02,0)}if(e.t>.75&&e.t<1.25&&!e.stop){e.a=e.ga;if(!go(e.ga,560))e.stop=1;after(efr(e),e.x,e.y);puff(e.x,e.y,2);if(dist(e.x,e.y,H.x,H.y)<34)hitHero(18,e.ga)}if(on(1.27)){e.stop=0;slamFx(e.x,e.y,80);if(dist(e.x,e.y,H.x,H.y)<70)hitHero(13,a);if(hot&&e.n++<1){e.t=0;e.ga=a}}}
   // 역적: the dead around him rage
