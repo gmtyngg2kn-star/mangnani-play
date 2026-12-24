@@ -1,0 +1,131 @@
+// Gear, loot and saved progress. Numbers here are first guesses for the prototype.
+// One weapon slot for each hero, and four that everyone shares. slots() are those of the hero being played.
+const SLOT={sw:'칼',bw:'활',ht:'갓',cl:'옷',nr:'노리개',ch:'부적'};
+// There are no character levels. Gear makes the skills stronger instead: each point adds a little, and 3 and 6 points add something new.
+const KIT={mang:{
+ atk:{n:'베기',d:.12,a:'+1마다 피해 12%',m:['3번째 베기가 더 넓게 휩쓴다','베는 속도가 20% 빨라진다']},
+ dash:{n:'목치기',d:.15,a:'+1마다 피해 15%',m:['이어서 2번 쓸 수 있다','지나간 길을 그림자가 한 번 더 벤다']},
+ spin:{n:'칼춤',d:.15,a:'+1마다 피해 15%',m:['0.7초 더 돈다','도는 동안 받는 피해가 절반으로 준다']},
+ pull:{n:'원혼 부르기',d:.30,a:'+1마다 피해 30%, 범위 5%',m:['덩치 큰 요괴도 1.2초 굳는다','끝날 때 원혼이 크게 터진다']},
+ roll:{n:'구르기',d:0,a:'+1마다 대기 시간 6% 감소',m:['구른 뒤 2초 동안 피해가 30% 늘어난다','구르며 지나간 요괴를 벤다']},
+ rage:{n:'살풀이',d:0,a:'+1마다 0.6초 더 길게',m:['쓰는 순간 체력을 절반 채운다','살풀이 중에 요괴를 벨 때마다 0.1초씩 길어진다. 최대 5초']},
+ soul:{n:'깨어나는 원혼',d:.15,a:'+1마다 원혼의 피해 15%',m:['원혼 하나가 늘 깨어 있다','원혼이 더 넓게 벤다']}},
+ // the same seven places, so gear found by one hero is worth something to the other
+ hunt:{
+ atk:{n:'속사',d:.12,a:'+1마다 피해 12%',m:['3번째에 화살 5개를 한꺼번에 쏜다','쏘는 속도가 20% 빨라진다']},
+ dash:{n:'범 부르기',d:.15,a:'+1마다 피해 15%',m:['이어서 2번 쓸 수 있다','덮친 범이 옆의 떼로 한 번 더 뛴다']},
+ spin:{n:'덫 놓기',d:.15,a:'+1마다 피해 15%',m:['덫을 5개 놓는다','덫에 걸린 요괴가 죽으면 덫이 다시 벌어진다. 3번까지']},
+ pull:{n:'몰이',d:.30,a:'+1마다 피해 30%, 범위 5%',m:['덩치 큰 요괴도 1.2초 굳는다','끝날 때 범들이 한꺼번에 할퀸다']},
+ roll:{n:'뒤로 뛰기',d:0,a:'+1마다 대기 시간 6% 감소',m:['뛴 뒤 2초 동안 피해가 30% 늘어난다','뛰면서 뿌리는 화살이 9개로 는다']},
+ rage:{n:'산군',d:.06,a:'+1마다 0.6초 더 길게, 범 떼의 피해 6%',m:['쓰는 순간 체력을 절반 채운다','산군 중에 요괴를 잡을 때마다 0.1초씩 길어진다. 최대 5초']},
+ soul:{n:'범의 혼',d:.15,a:'+1마다 데리고 다니는 범의 피해 15%',m:['범이 30% 더 자주 덤빈다','범이 한 번에 더 넓게 할퀸다']}}};
+let SKO=KIT.mang; // the skills of whoever is being played
+const WS={mang:'sw',hunt:'bw'},isHunt=()=>SAVE.hero==='hunt',slots=(h=SAVE.hero)=>[WS[h],'ht','cl','nr','ch'];
+// weapons and relics belong to one hero; everything else is for anyone
+const owner=o=>o.u?UNIQ[o.u].h||'mang':o.s==='sw'?'mang':o.s==='bw'?'hunt':'',canWear=(o,h=SAVE.hero)=>!owner(o)||owner(o)===h;
+// Souls: each skill can hold one soul of someone the 망나니 beheaded, and the soul changes what the skill does.
+const NK={
+ clown:{k:'spin',n:'광대의 넋',t:'칼 그림자가 손을 떠나 3.5초 동안 요괴를 쫓아다니며 돈다. 그동안 마음대로 움직이고 벨 수 있다.'},
+ shaman:{k:'spin',n:'무당의 넋',t:'도는 동안 넓은 곳의 요괴를 빨아들이고, 끝에 훨씬 크고 세게 벤다. 대신 도는 동안 느리다.'},
+ killer:{k:'dash',n:'자객의 넋',t:'가까운 요괴 5마리 사이를 번쩍이며 옮겨 다니며 벤다. 덩치에게는 여러 번 꽂힌다.'},
+ general:{k:'dash',n:'장수의 넋',t:'길게 밀고 나가며 앞의 요괴를 몰고 가서, 끝에서 한꺼번에 내리찍는다.'},
+ rebel:{k:'pull',n:'역적의 넋',t:'끌어모으는 대신 5초 동안 홀려서 요괴끼리 싸우게 한다. 덩치는 홀리지 않는다.'},
+ thief:{k:'pull',n:'화적의 넋',t:'끌어모으는 대신 화적 3명이 튀어나와 6초 동안 함께 싸운다.'}};
+const SKP={sw:['atk','dash','spin','rage'],bw:['atk','dash','spin','rage'],ht:['pull','rage','soul','roll'],cl:['roll','spin','rage','atk'],nr:['dash','atk','soul','pull'],ch:['pull','soul','spin','dash','roll']},SKMAX=10;
+// points one thing gives; forging it all the way adds one more
+const skv=(o,k,u=o&&o.up||0)=>o&&o.sk&&o.sk[k]?o.sk[k]+(u>=5?1:0):0;
+const skills=eq=>{const t={};for(const k in SKO){t[k]=0;for(const o of Object.values(eq))t[k]+=skv(o,k);t[k]=Math.min(SKMAX,t[k])}return t};
+const RAR=[{n:'헌것',c:'#b9b0a2',l:[.62,.58,.5]},{n:'쓸 만한 것',c:'#8cc6ff',l:[.26,.55,1]},{n:'명품',c:'#ffd36b',l:[1,.62,.13]},{n:'신물',c:'#ff8a6a',l:[1,.18,.08]}];
+const STAT={atk:['공격력','%',[4,8]],crit:['치명타 확률','%',[2,4]],hp:['최대 체력','',[8,14]],spd:['이동 속도','%',[2,4]],soul:['살기 획득','%',[6,11]],cd:['기술 대기 시간','%',[2,4],-1],leech:['10마리 처치마다 체력','',[1,2]]};
+const POOL={sw:['atk','crit','leech'],bw:['atk','crit','leech'],ht:['crit','cd','soul'],cl:['hp','spd','leech'],nr:['atk','soul','crit','spd'],ch:['cd','soul','hp']};
+// icon number and plain names for each slot
+const BASE={sw:[[0,'환도'],[1,'참수도'],[0,'왜검']],bw:[[19,'목궁'],[20,'각궁'],[21,'철궁']],ht:[[3,'패랭이'],[4,'갓'],[5,'전립']],cl:[[6,'베저고리'],[7,'철릭'],[8,'무명 두루마기']],nr:[[9,'옥 노리개'],[10,'짐승 이빨'],[9,'비취 고리']],ch:[[12,'액막이 부적'],[13,'놋방울'],[12,'벼락 부적']]};
+const PRE=[['녹슨','해진','낡은','빛바랜'],['손때 묻은','단단한','벼린','질긴'],['이름난','서슬 퍼런','대물림한','궁에서 나온']];
+const PREB=[['낡은','빛바랜','닳은','휜'],['손때 묻은','단단한','잘 휜','질긴'],['이름난','팽팽한','대물림한','궁에서 나온']];
+// s slot, i picture, t what it does, k the skill it changes, h whose it is (망나니 unless it says)
+const UNIQ={
+ twice:{s:'sw',i:2,n:'만인참',t:'3번째 베기가 반대로 한 번 더 휩쓴다.',p:['2번째 베기마다 휩쓴다.','휩쓸 때 검기가 앞으로 날아간다.'],k:'atk'},
+ exec:{s:'ht',i:4,n:'저승사자의 갓',t:'원혼 부르기에 끌려온 요괴 중 체력이 절반도 안 남은 것은 바로 죽는다.',p:['절반 대신 60%만 남아도 죽는다.','죽은 요괴가 원혼이 되어 6초 동안 함께 싸운다.'],k:'pull'},
+ decoy:{s:'cl',i:7,n:'피 묻은 철릭',t:'구르기를 시작한 자리에 분신이 남아 주변을 크게 벤다.',p:['구르기가 끝난 자리에도 분신이 남는다.','분신이 2번씩 벤다.'],k:'roll'},
+ last:{s:'cl',i:8,n:'상여꾼의 베옷',t:'한 판에 한 번, 죽을 피해를 입으면 체력 절반과 가득 찬 살기로 일어난다.',p:['일어날 때 체력이 가득 찬다.','한 판에 2번 일어난다.'],k:'rage'},
+ fire:{s:'nr',i:11,n:'도깨비불 노리개',t:'목치기가 지나간 길에 도깨비불이 남아 계속 태운다.',p:['불길이 더 넓고 2배 오래 남는다.','불에 타 죽은 요괴가 불길을 옆으로 퍼뜨린다.'],k:'dash'},
+ claw:{s:'nr',i:10,n:'식인범의 송곳니',t:'치명타가 날 때마다 목치기 대기 시간이 0.3초 줄어든다.',p:['0.3초 대신 0.5초 줄어든다.','목치기로 죽이면 3초 동안 치명타만 나온다.'],k:'dash'},
+ boom:{s:'ch',i:14,n:'원귀의 칼집',t:'칼춤으로 죽인 요괴가 터지면서 옆 요괴까지 때린다.',p:['베기로 죽인 요괴도 터진다.','터져서 죽은 요괴가 또 터진다.'],k:'spin'},
+ bell:{s:'ch',i:13,n:'만신의 방울',t:'함께 베어 주는 원혼이 하나 더 늘어난다.',p:['원혼이 하나 더 늘어난다.','원혼의 치명타는 피해가 2배가 된다.'],k:'atk'},
+ sun:{h:'hunt',s:'bw',i:22,n:'해를 쏜 활',t:'속사의 3번째 화살이 맞은 자리에서 불화살 6개가 사방으로 퍼진다.',p:['불화살이 6개에서 10개로 는다.','2번째 화살마다 퍼진다.'],k:'atk'},
+ hood:{h:'hunt',s:'ht',i:23,n:'범 머리 가죽',t:'범 부르기로 요괴를 죽이면 남은 대기 시간이 반으로 준다.',p:['죽일 때마다 살기도 찬다.','죽은 자리에서 창귀가 일어나 4초 동안 싸운다.'],k:'dash'},
+ hide:{h:'hunt',s:'cl',i:24,n:'호피 갖옷',t:'뒤로 뛰기를 쓰면 뛰어오른 자리에 덫이 하나 남는다.',p:['덫이 2개 남는다.','남은 덫이 요괴를 끌어당겨 한꺼번에 문다.'],k:'roll'},
+ robe:{h:'hunt',s:'cl',i:8,n:'산신의 도포',t:'산군을 쓰면 범 떼가 2번 더 달려온다.',p:['범 떼가 3번 더 달려온다.','범 떼가 죽인 요괴마다 체력이 1씩 찬다.'],k:'rage'},
+ log:{h:'hunt',s:'nr',i:25,n:'벼락틀 고리',t:'덫이 닫히면 그 위로 돌을 얹은 통나무가 떨어진다.',p:['통나무가 앞으로 구르며 한 번 더 친다.','통나무가 2개 떨어진다.'],k:'spin'},
+ fang:{h:'hunt',s:'nr',i:10,n:'산군의 어금니',t:'범이 요괴를 12번 물 때마다 크게 울어 둘레의 요괴를 1초 굳게 한다.',p:['12번 대신 8번 물 때마다 운다.','울음을 들은 요괴는 4초 동안 피해를 50% 더 입는다.'],k:'soul'},
+ gong:{h:'hunt',s:'ch',i:26,n:'몰이꾼의 징',t:'몰이가 끝날 때 징이 울려, 모인 요괴를 때리고 1.6초 더 굳게 한다.',p:['굳는 시간이 1.6초에서 2.4초로 는다.','징이 3번 이어서 울린다.'],k:'pull'},
+ fuse:{h:'hunt',s:'ch',i:27,n:'신기전 통',t:'요괴 15마리를 잡을 때마다 신기전 10발이 떼 위로 쏟아진다.',p:['15마리 대신 10마리마다 쏟아진다.','신기전이 10발에서 20발로 는다.'],k:'atk'}};
+// who walks with the hunter. He takes two; every one of them answers his skills in its own way.
+const CATS={
+ t:{n:'산범',b:'둘레의 요괴를 세게 문다.',d:'떼 한가운데를 할퀸다. 체력이 60%보다 적은 요괴에게 훨씬 아프다.',p:'바깥을 돌며 몰아넣는다.'},
+ tw:{n:'백호',b:'앞을 막아선다. 요괴가 백호에게 먼저 덤비고, 날아오는 것도 쳐 낸다.',d:'묵직하게 내려앉아 크게 밀치고 1.2초 굳게 한다.',p:'바깥을 돌고, 끝에 울어서 더 오래 굳게 한다.'},
+ tl:{n:'표범',b:'빠르다. 체력이 적은 요괴부터 쫓아가 문다.',d:'요괴 4마리를 이어서 문다.',p:'바깥을 돌고, 끝에 가장 약한 셋을 문다.'},
+ tc:{n:'창귀',b:'등불로 요괴를 꾀어 한곳에 모은다. 무는 힘은 없다.',d:'떼 한가운데에 나타나 둘레의 요괴를 끌어당기고 불로 태운다.',p:'가운데에 서서 불러, 더 멀리 있는 요괴까지 끌려온다.'}};
+const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',nf0:-1,rid:'',re:0,brk:{}}),SAVE=BLANK();
+// what a hero has on when he is first chosen
+const starter=(h,nx=()=>SAVE.next++)=>h==='hunt'?{bw:{id:nx(),s:'bw',i:19,n:'빛바랜 목궁',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:6,n:'해진 베저고리',r:0,lv:0,st:{hp:8}},ht:{id:nx(),s:'ht',i:5,n:'낡은 전립',r:0,lv:0,st:{crit:2}}}:{sw:{id:nx(),s:'sw',i:1,n:'이 빠진 참수도',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:7,n:'빛바랜 철릭',r:0,lv:0,st:{hp:8}}};
+// each hero keeps his own five pieces; the bag, the coins and the deeds are shared
+const setHero=h=>{if(!KIT[h]||h===SAVE.hero)return false;SAVE.alt[SAVE.hero]=SAVE.eq;SAVE.eq=SAVE.alt[h]||starter(h);delete SAVE.alt[h];SAVE.hero=h;SKO=KIT[h];return true};
+const allWorn=()=>[SAVE.eq,...Object.values(SAVE.alt)].flatMap(e=>Object.values(e)).filter(Boolean);
+// the bag: 48 places, and 8 more each time the pedlar sews in a length of cloth. Every named foe carries one, the first time.
+const SACKS=6,bagMax=(k=SAVE.sack||0)=>48+8*Math.min(SACKS,k),cloth=()=>Object.keys(NK).filter(q=>SAVE.named[q]>0).length-(SAVE.sack||0),sackCost=()=>300*((SAVE.sack||0)+1);
+// ---- the smith. Up to +7 never fails. From +8 it may; from +11 a failure may leave a crack, and only cracked gear can break.
+// Fine things stop at +10, relics at +15. A relic grows stronger at +10 and again at +15.
+const upMax=o=>o.r===3?15:10,UPP={8:90,9:80,10:70,11:60,12:50,13:40,14:30,15:20},UPC={11:25,12:30,13:35,14:40,15:45};
+// out of 100: it works, nothing happens, it cracks, it breaks
+function forgeOdds(o){const t=(o.up||0)+1,ok=UPP[t]||100,f=100-ok,bad=o.ck?Math.round(f/2):Math.round(f*(UPC[t]||0)/100);return{ok,stay:f-bad,crack:o.ck?0:bad,gone:o.ck?bad:0}}
+// one blow; what comes of it is settled here, before anything is shown
+// What happened to a thing at the smith: 1 cracked, 2 gone, 3 whole again. Kept by number, so that taking back an older record cannot undo it.
+const scar=(o,k)=>{const B=SAVE.brk;B[o.id]=[k,Date.now()];const L=Object.keys(B);if(L.length>300)delete B[L.sort((a,b)=>B[a][1]-B[b][1])[0]]};
+function forgeOnce(o,x=Math.random()*100){const q=forgeOdds(o);if(x<q.ok){o.up=(o.up||0)+1;return'ok'}x-=q.ok;if(x<q.stay)return'stay';if(q.crack){o.ck=1;scar(o,1);return'crack'}scar(o,2);return'gone'}
+// the same relic, melted down to close a crack: the least worked one in the bag
+const twinOf=o=>SAVE.bag.filter(b=>b!==o&&b.u&&b.u===o.u).sort((a,b)=>(a.up||0)-(b.up||0)||(b.ck||0)-(a.ck||0)||a.id-b.id);
+const tierOf=o=>!o||!o.u?0:(o.up||0)>=15?3:(o.up||0)>=10?2:1;
+const worth=o=>Math.round([3,9,30,120][o.r]*(1+(o.lv||0)*.25)*(1+.2*(o.up||0))*(1+.12*Object.values(o.sk||{}).reduce((a,b)=>a+b,0)));
+const sv=(o,k,u=o.up||0)=>o.st[k]?Math.max(o.st[k]+u,Math.round(o.st[k]*(1+.14*u))):0,nameOf=o=>o.up?`${o.n} +${o.up}`:o.n,forgeCost=o=>Math.round((8+[3,9,30,120][o.r]*(1+(o.lv||0)*.2))*(.8+.55*(o.up||0)));
+const jo=(w,a,b)=>w+((w.charCodeAt(w.length-1)-44032)%28?a:b);
+const pickOf=a=>a[Math.random()*a.length|0];
+// Chances out of 100 on an ordinary drop: 74.3 plain, 22 good, 3.5 fine, 0.2 relic. luck multiplies the last two, and so does going deeper.
+// There is no safety net for relics: they come by chance alone. One not owned yet comes before a second of the same,
+// and a cracked one counts as not owned until there is another to mend it with.
+const odds=(depth=0,luck=1)=>{const k=luck*(1+.15*depth),w=[Math.max(20,74.3-depth*4),22,3.5*k,.2*k],t=w.reduce((a,b)=>a+b);return w.map(v=>v/t)};
+function rollItem(depth=0,luck=1,force,least=0){let x=Math.random(),r;const w=odds(depth,luck);for(r=0;r<3&&x>w[r];r++)x-=w[r];r=Math.max(r,least);if(force!==undefined)r=force;
+ const o={id:SAVE.next++,r,lv:depth,st:{}};let s,base;if(r===3){const ks=Object.keys(UNIQ).filter(k=>(UNIQ[k].h||'mang')===SAVE.hero),all=[...SAVE.bag,...SAVE.run,...allWorn()],own=new Set(all.filter(e=>!(e.ck&&all.filter(b=>b.u===e.u).length<2)).map(e=>e.u)),fresh=ks.filter(k=>!own.has(k));o.u=pickOf(fresh.length?fresh:ks);s=UNIQ[o.u].s;o.i=UNIQ[o.u].i;o.n=UNIQ[o.u].n}else{s=pickOf(slots());base=pickOf(BASE[s]);o.i=base[0];o.n=pickOf((s==='bw'?PREB:PRE)[r])+' '+base[1]}
+ o.s=s;const pool=[...POOL[s]].sort(()=>Math.random()-.5),n=[1,2,3,2][r],m=[1,1.5,2.1,2.4][r]*(1+depth*.18);for(const k of pool.slice(0,n)){const[a,b]=STAT[k][2];o.st[k]=Math.max(1,Math.round((a+Math.random()*(b-a))*m*(k==='leech'?.7:1)))}
+ return points(o,depth)}
+// skill points by grade; a relic always strengthens the skill it changes
+function points(o,depth=0){const s=o.s,r=o.r,add=(k,n)=>{o.sk=o.sk||{};o.sk[k]=(o.sk[k]||0)+n},any=()=>pickOf(SKP[s].filter(k=>!o.sk||!o.sk[k])),y=Math.random();
+ if(r===1&&y<.35)add(any(),1);if(r===2)add(any(),y<.30+depth*.06?2:1);if(r===3){add(UNIQ[o.u].k,2);if(y<.35+depth*.05)add(any(),1)}return o}
+const statText=(k,v)=>`${STAT[k][0]} ${STAT[k][3]?'-':'+'}${v}${STAT[k][1]}`;
+// totals from everything worn
+function wear(eq=SAVE.eq){const t={atk:0,crit:0,hp:0,spd:0,soul:0,cd:0,leech:0},u=new Set,pw={};for(const o of Object.values(eq)){if(!o)continue;for(const k in o.st)t[k]+=sv(o,k);if(o.u){u.add(o.u);pw[o.u]=tierOf(o)}}const M=SAVE.meal;if(M==='guk')t.hp+=35;if(M==='jeon')t.atk+=12;if(M==='su'){t.spd+=10;t.cd+=8}if(M==='mak')t.soul+=45;t.cd=Math.min(50,t.cd);return{atk:1+t.atk/100,crit:.12+t.crit/100,hp:100+t.hp,spd:1+t.spd/100,soul:1+t.soul/100,cd:1-t.cd/100,leech:t.leech/10,raw:t,u,pw,sk:skills(eq),frail:M==='mak'?1.1:1}}
+// back at the tavern everything is his own
+const home_=()=>{for(const o of[...allWorn(),...SAVE.bag,...SAVE.lost])if(o)delete o.f};
+const trim=()=>{let n=0;SAVE.bag.sort((a,b)=>b.r-a.r||(b.up||0)-(a.up||0)||b.id-a.id);while(SAVE.bag.length>bagMax()){SAVE.coin+=worth(SAVE.bag.pop());n++}return n};
+// ---- characters and their skills. 망나니 and 범사냥꾼 can be played; the rest are plans.
+const HEROES=[
+ {id:'mang',n:'망나니',spr:'h_idle',ok:1,b:'임금 곁을 지키던 별운검이었다. 만 명이 넘는 목을 벤 뒤, 칼에 붙은 원혼들이 그를 따라다닌다.',p:'떼 한가운데로 파고들어 쓸어버리는 근접',sk:[
+  ['atk','베기','꾹 누르면 3번 이어 벤다. 3번째는 크게 휩쓸며 밀쳐낸다.','대기 없음'],
+  ['dash','목치기','적을 뚫고 지나가며 벤다. 체력이 60%보다 적게 남은 요괴에게는 피해가 훨씬 크다.',2.4],
+  ['spin','칼춤','1.5초 동안 돌면서 주변을 갈아 버린다. 도는 동안 움직일 수 있고, 끝에 3번째 베기가 이어진다.',6],
+  ['pull','원혼 부르기','원혼들이 넓은 곳의 요괴를 한 점으로 끌어모으고 잠깐 굳게 한다. 덩치 큰 요괴는 끌려오지 않는다.',7],
+  ['roll','구르기','굴러서 피한다. 구르는 동안 다치지 않고, 베는 중에도 쓸 수 있다.',.8],
+  ['rage','살풀이','살기가 가득 차면 쓴다. 9초 동안 피해가 1.8배가 되고, 더 넓게 베고, 받는 피해가 반으로 준다.','살기 100'],
+  ['soul','깨어나는 원혼','타고난 힘. 벨수록 살기가 차고, 네 칸이 찰 때마다 원혼이 하나씩 깨어나 함께 벤다.','항상']]},
+ {id:'hunt',n:'범사냥꾼',spr:'c_hunt',ok:1,b:'잡은 범만 수천 마리. 죽은 범들의 혼이 그의 휘파람에 답한다. 귀신의 힘이 잘 통하지 않는다.',p:'멀리서 몰아넣고 터뜨리는 원거리',sk:[
+  ['atk','속사','꾹 누르면 가까운 요괴를 스스로 겨눠 이어 쏜다. 쏘면서 걸을 수 있고, 3번째에는 화살 3개를 함께 쏜다.','대기 없음'],
+  ['dash','범 부르기','휘파람을 불면 데려온 둘이 가장 많이 모인 곳을 덮친다. 누구를 데려왔느냐에 따라 하는 일이 다르다.',3],
+  ['spin','덫 놓기','쇠덫 3개를 던진다. 밟은 요괴는 2.3초 동안 묶이고, 묶인 요괴는 화살에 1.6배로 다친다.',6],
+  ['pull','몰이','데려온 둘이 떼의 바깥을 돌며 한가운데로 몰아넣는다. 덩치 큰 요괴는 몰리지 않는다.',7],
+  ['roll','뒤로 뛰기','물러나면서 화살 5개를 흩뿌린다. 뛰는 동안 다치지 않는다.',1.1],
+  ['rage','산군','살기가 가득 차면 쓴다. 죽은 범들이 4번 떼 지어 달려간다. 9초 동안 피해가 1.8배가 되고 받는 피해가 반으로 준다.','살기 100'],
+  ['soul','범의 혼','타고난 힘. 범 두 마리가 곁에서 스스로 싸운다. 살기가 찰수록 더 자주 덤비고, 귀신에게 받는 피해는 35% 적다.','항상']]},
+ {id:'sham',n:'무녀',spr:'c_sham',g:['신 하나를 모신다','몸에 신은 하나만 내린다. 대신 모든 기술이 한꺼번에 바뀐다. 장군신이면 칼을 들고 앞에서 싸우고, 마마신이면 병을 퍼뜨린다. 싸우다가 굿판을 벌여 다른 신으로 바꿔 모신다.'],b:'귀신을 쫓는 대신 달래고 부린다. 원한이 깊은 귀신일수록 그녀의 굿판에서 더 크게 춤춘다.',p:'약한 귀신 여럿을 거느리고 저주를 거는 소환',sk:[
+  ['b','부적 날리기','부적이 날아가 붙고, 잠시 뒤 터진다.'],['b','넋 붙잡기','죽은 요괴의 넋을 내 편으로 삼는다.'],['b','방울 소리','주변 요괴가 느려지고 더 아프게 맞는다.'],['b','작두 타기','작두 위로 솟아 피하고, 내려앉으며 벤다.'],['b','굿판','거느린 귀신들이 한꺼번에 날뛴다.'],['b','신내림','타고난 힘. 귀신을 다루는 기술이 모두 더 세다.']]},
+ {id:'amh',n:'암행어사',spr:'c_amh',g:['마패에 새긴 말 다섯 필','말 다섯 필 안에서 부를 사람을 짠다. 포졸은 1필, 기마 역졸은 2필, 형리는 3필이다. 약한 여럿이냐 센 하나냐를 직접 고른다.'],b:'낡은 도포 속에 마패를 숨기고 다닌다. 마패에 새긴 말의 수만큼 부릴 수 있는 힘이 커진다.',p:'부를 때만 역졸 떼가 나와 휩쓸고 사라지는 순간 화력',sk:[
+  ['b','육모방망이','짧게 끊어 치고, 마지막에 기절시킨다.'],['b','역마 돌진','마패로 말을 불러 떼를 뚫고 달린다.'],['b','포박','오랏줄로 요괴 여럿을 한데 묶는다.'],['b','몸 숨기기','잠깐 모습을 감추고, 다음 공격이 세진다.'],['b','출두야!','역졸 떼가 사방에서 들이닥쳐 화면을 휩쓴다.'],['b','마패','타고난 힘. 마패가 장비가 되고, 1마패에서 5마패로 자란다.']]}];

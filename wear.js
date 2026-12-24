@@ -1,0 +1,67 @@
+// What the hero is wearing. Pieces baked by tools/wear.c (망나니) and tools/hunter.c (범사냥꾼) are stacked by depth into empty cells in the sprite sheet.
+// Only one hero is out at a time, so both use the same cells. The hunter's pieces are a file of their own, fetched when first needed.
+const WEAR=(()=>{
+const COS=Math.cos(35*Math.PI/180),SIN=Math.sin(35*Math.PI/180),QF=.72,LW=1024,BD_={},IDLE={mang:'h_idle',hunt:'u_idle'};let now='';
+const read=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(d.length>>2);for(let k=0;k<o.length;k++)o[k]=d[k*4];c.width=c.height=0;ok(o)};i.onerror=no;i.src=src});
+// ---- colours. A dye maps the brightness of matching cloth onto its own dark-to-light ramp
+const hex=h=>[h>>16&255,h>>8&255,h&255],mix=(a,b,t)=>[0,1,2].map(i=>a[i]+(b[i]-a[i])*t),ramp=(...c)=>{c=c.map(hex);return v=>{const t=Math.max(0,Math.min(.999,v))*(c.length-1),i=t|0;return mix(c[i],c[i+1],t-i)}};
+const mx=c=>Math.max(...c),mn=c=>Math.min(...c),red=c=>c[0]>c[1]*1.55&&c[0]>c[2]*1.35,blue=c=>c[2]>c[0]*1.18&&c[2]>40,pale=c=>mx(c)-mn(c)<46&&mx(c)>120,tan=c=>c[0]>c[2]*1.12&&c[0]<c[1]*1.5;
+const dye=(test,r,lo,hi)=>c=>test(c)?r((mx(c)-lo)/(hi-lo)):c,dull=(k,to=0x6a5a4c,m=.9)=>c=>mix(c,hex(to),k).map(v=>v*m),both=(...f)=>c=>f.reduce((a,g)=>g(a),c);
+const TINT={
+ 11:[dull(.34,0x6b4632,.86),null,both(dye(tan,ramp(0x6a4a1c,0xffd36b),90,220),c=>c.map(v=>v*1.08))],
+ 12:[dull(.34,0x6b4632,.86),null,both(dye(tan,ramp(0x6a4a1c,0xffd36b),90,220),c=>c.map(v=>v*1.08))],
+ 13:[dull(.30,0x55565f,.84),null,both(dye(tan,ramp(0x6a4a1c,0xffd36b),90,220),c=>c.map(v=>v*1.08))],
+ b1:[dull(.42,0x6a5a4c,.86),null,both(dye(tan,ramp(0x4a1a14,0xd9563a),30,120),dye(pale,ramp(0x8a6a2c,0xffe08a),90,240))],
+ b2:[dye(tan,ramp(0x35302a,0x9a8c74),50,215),null,both(dye(tan,ramp(0x17141e,0x54506a),50,215),dye(red,ramp(0x7a5a1c,0xffd36b),60,200))],
+ b3:[dull(.45,0x5a4a40,.88),null,both(dye(c=>blue(c)||pale(c),ramp(0x1c3a52,0x9fdcff),40,200),c=>c.map(v=>v*1.06))],
+ 21:[dye(tan,ramp(0x35302a,0x8d8370),50,215),null,dye(tan,ramp(0x5a3c16,0xf4cf72),50,215)],
+ 22:[dull(.30,0x51443a,1.05),null,both(dye(c=>mx(c)<110,ramp(0x120f1c,0x5a4f86),14,90),dye(tan,ramp(0x7a5a1c,0xffe08a),90,230))],
+ 23:[dye(red,ramp(0x2c1a1a,0x7d5a4e),40,210),null,dye(red,ramp(0x15172c,0x465c98),40,210)],
+ 31:[dye(tan,ramp(0x2d2a28,0x858078),30,205),null,dye(tan,ramp(0x122a2c,0x5fae97),30,205)],
+ 32:[dye(red,ramp(0x33201f,0x94675a),30,190),null,both(dye(red,ramp(0x10152e,0x5b86c4),30,190),dye(c=>blue(c)&&mx(c)<118,ramp(0x5a3c16,0xe2b052),30,110))],
+ 33:[dye(c=>pale(c)||mx(c)>170,ramp(0x35322f,0xa39c8e),80,245),null,both(dye(c=>blue(c)&&mx(c)<118,ramp(0x6a161e,0xd8413a),30,110),dye(c=>pale(c)||mx(c)>170,ramp(0x15131d,0x5a5670),80,245))],
+ 41:[dull(.35),null,dye(c=>c[1]>c[0]*1.2,ramp(0x1c6a4a,0xa6ffd2),50,200)],42:[dull(.3),null,dye(c=>mx(c)>150&&c[0]<c[1]*1.4,ramp(0x9a6a1c,0xffe9a0),120,235)],43:[],
+ 51:[dull(.32,0x6a5a4c,.88),null,both(dye(red,ramp(0x4a1c6a,0xa04ae0),60,190),dye(tan,ramp(0xb08a40,0xfff6c8),90,235))],52:[dull(.42,0x5a4a3a,.85),null,c=>c.map(v=>v*1.12)],53:[]};
+const ROPE=both(dye(c=>blue(c)&&mx(c)<118,ramp(0x5a3a1c,0xb98a4a),30,110),dye(c=>pale(c)||mx(c)>170,ramp(0x4c3d26,0xd9c08c),80,245)),STORM=both(dye(red,ramp(0x1c3a7a,0x3f8ae0),60,190),dye(tan,ramp(0x6a8ab0,0xe4fbff),90,235)),FANG=dye(c=>mx(c)>120&&c[0]<c[1]*1.4,ramp(0x5a0f18,0xff6a4a),70,235),SHAMAN=both(dye(red,ramp(0x1c4a7a,0x4fb0ff),60,190),dye(tan,ramp(0xb0741c,0xfff0a8),90,220)),BRIGHT=c=>c.map(v=>v*1.22+10),GOD=both(dye(c=>blue(c)&&mx(c)<118,ramp(0x7a5a1c,0xffd977),30,110),dye(c=>pale(c)||mx(c)>170,ramp(0x1c4a3c,0xc9f2dc),80,245)),GOLDF=dye(c=>mx(c)>120&&c[0]<c[1]*1.4,ramp(0x8a4a10,0xffe27a),70,235),RING=dye(c=>c[1]>c[0]*1.2,ramp(0x1c5a70,0x9fe8ff),50,200);
+// which piece, and how it is coloured, for one item
+const piece=o=>{if(!o)return null;const n=o.n;let v,f;
+ if(o.s==='sw')v=o.u==='twice'?4:n.includes('왜검')?3:n.includes('환도')?1:2;
+ if(o.s==='bw')v=o.i-18;
+ if(o.s==='ht')v=o.u==='exec'?4:{3:1,4:2,5:3,23:5}[o.i];
+ if(o.s==='cl')v=o.u==='decoy'?4:{6:1,7:2,8:3,24:4}[o.i];
+ if(o.s==='nr')v={9:1,10:2,11:3,25:4}[o.i];
+ if(o.s==='ch')v={12:1,13:2,14:3,26:4,27:5}[o.i];
+ const k={sw:1,bw:1,ht:2,cl:3,nr:4,ch:5}[o.s]+''+v;f=o.u?{last:ROPE,claw:FANG,bell:SHAMAN,robe:GOD,fang:GOLDF}[o.u]||null:(TINT[o.s==='bw'?'b'+v:k]||[])[o.r]||null;const x=n.includes('벼락 부적')?STORM:n.includes('비취')?RING:null;if(x)f=o.r===2?both(x,BRIGHT):f?both(x,f):x;return{k,t:o.s==='bw'?'b'+v:k,f,id:k+(o.u||o.r)+(x?'x':'')}};
+const BARE={sw:{s:'sw',n:'참수도',r:0},bw:{s:'bw',n:'목궁',i:19,r:0},ht:null,cl:{s:'cl',n:'베저고리',i:6,r:0},nr:null,ch:null};
+// a blade or a bow forged far enough shines: gold from +10, spirit fire at +15. Its outline burns, and the places are kept for sparks to rise from
+const SHINE=[null,[[255,196,92],.22,.62],[[96,255,214],.26,.95]],shineOf=o=>!o||o.s!=='sw'&&o.s!=='bw'?0:(o.up||0)>=15?2:(o.up||0)>=10?1:0;
+const outfit=(eq,h=SAVE.hero)=>{const G=BD_[h].G,L=[{k:'00',f:null,id:h}];for(const s of slots(h)){const p=piece(eq[s]||BARE[s]);if(p&&(p.g=shineOf(eq[s])))p.id+='g'+p.g;if(p&&G.spr[p.k])L.push(p);else if(s==='ht')L.push({k:'20',f:null,id:'20'})}for(const p of L){const P=G.pal,t=p.pal=new Uint8Array((P.length+1)*3);P.forEach((c,i)=>{const q=p.f&&i<G.glow?p.f(c):c;for(let j=0;j<3;j++)t[(i+1)*3+j]=Math.max(0,Math.min(255,Math.round(q[j])))})}return L};
+// one pose: nearest piece wins, a dark line where one stands in front of another, then an outline round it all
+const N=200*200,Z=new Uint8Array(N),C=new Uint8Array(N*3),D=new Uint8Array(N),M=new Uint8Array(N),W_=new Uint8Array(N);let GLO=[];
+function stack(B,L,b,d,i,cell,col,nor,W,oy){const{G,IX,NN,DD}=B;const[X,Y,w,h,ax,ay]=cell;Z.fill(255,0,w*h);GLO=[];const lit=L.some(p=>p.g);
+ for(const p of L){const r=G.spr[p.k][b],a=r&&r[d]&&r[d][i];if(!a)continue;const g=G.same[p.k]?G.spr[G.same[p.k]][b][d][i]:a,ox=ax-a[4],oz=ay-a[5];for(let y=0;y<a[3];y++)for(let x=0;x<a[2];x++){const q=(g[1]+y)*LW+g[0]+x,z=DD[q];if(!z)continue;const t=(oz+y)*w+ox+x;if(z>=Z[t])continue;Z[t]=z;const c=IX[(a[1]+y)*LW+a[0]+x];C[t*3]=p.pal[c*3];C[t*3+1]=p.pal[c*3+1];C[t*3+2]=p.pal[c*3+2];M[t]=c>G.glow?1:0;D[t]=NN[q]-1;if(lit)W_[t]=p.g||0}}
+ let x0=w,x1=0,y0=h,y1=0;const st=[1,-1,w,-w];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const t=y*w+x,o=((Y-oy+y)*W+X+x)*4;let s=t,al=0,r=0,g=0,u=0,e=0;
+  if(Z[t]<255){al=255;r=C[t*3];g=C[t*3+1];u=C[t*3+2];e=M[t];if(lit&&W_[t]&&r+g+u>70){const[c,k]=SHINE[W_[t]],q=1-k*.5;r=Math.min(255,r*q+c[0]*k);g=Math.min(255,g*q+c[1]*k);u=Math.min(255,u*q+c[2]*k);if(W_[t]>1&&C[t*3+1]>132)e=1}if(!e)for(let k=0;k<4;k++){const n=t+st[k];if(k<2&&(x===0&&k===1||x===w-1&&k===0)||n<0||n>=w*h)continue;if(Z[n]<255&&Z[t]-Z[n]>1.8&&!M[n]){r*=.5;g*=.46;u*=.56;break}}}
+  else for(let k=0;k<4;k++){const n=t+st[k];if(k<2&&(x===0&&k===1||x===w-1&&k===0)||n<0||n>=w*h)continue;if(Z[n]<255){s=n;al=250;r=20;g=15;u=26;if(lit&&W_[n]){const[c,,k]=SHINE[W_[n]];al=255;r=c[0]*k;g=c[1]*k;u=c[2]*k;e=1;GLO.push(x-ax,y-ay)}break}}
+  if(!al){col[o]=col[o+1]=col[o+2]=col[o+3]=0;if(nor)nor[o]=nor[o+1]=nor[o+2]=nor[o+3]=0;continue}
+  col[o]=r;col[o+1]=g;col[o+2]=u;col[o+3]=al;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+  if(nor){const v=(s/w|0)-ay,z=COS*-(v+.5)/QF-SIN*((Z[s]*3+1.5)/1.8+185-260),hb=Math.max(0,Math.min(126,z*QF*COS*.5))|0;nor[o]=Math.round((D[s]>>3)*255/7);nor[o+1]=Math.round((D[s]&7)*255/7);nor[o+2]=hb+e*128;nor[o+3]=255}}
+ return[x0,y0,x1-x0+1,y1-y0+1]}
+// his pieces, once: the hunter's come from art-hunt.js
+const wait={},script=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('no '+src))};document.head.append(e)});
+const load=(h='mang')=>wait[h]=wait[h]||(async()=>{if(h==='hunt'&&!GEAR.hunt)await script('art-hunt.js');const G=h==='hunt'?GEAR.hunt:GEAR,[IX,NN,DD]=await Promise.all([read(G.ix),read(G.nn),read(G.dd)]),poses=[];G.ix=G.nn=G.dd='';for(const b in G.spr['00'])SPR[b].forEach((d,k)=>d.forEach((f,i)=>poses.push({b,d:k,i,f,cell:[...f]})));BD_[h]={G,IX,NN,DD,poses}})().catch(e=>{delete wait[h];throw e});
+const has=h=>!!BD_[h];
+// dress him; does nothing when the outfit is the same
+function dress(eq,h=SAVE.hero){const B=BD_[h];if(!B||!GFX.pix)return false;const L=outfit(eq,h),id=L.map(p=>p.id).join();if(id===now)return false;now=id;const I=GFX.pix,W=I.width,y0=GEAR.y0,H_=I.height-y0,col=I.data.subarray(y0*W*4),nor=new Uint8Array(W*H_*4);col.fill(0);
+ for(const p of B.poses){const c=p.cell,t=stack(B,L,p.b,p.d,p.i,c,col,nor,W,y0),f=p.f;f[0]=c[0]+t[0];f[1]=c[1]+t[1];f[2]=t[2];f[3]=t[3];f[4]=c[4]-t[0];f[5]=c[5]-t[1];f.g=GLO.length?GLO:null}
+ GFX.patch(y0,H_,col,nor);return true}
+// a picture of him in any outfit, for trying things on. Always the same size so he does not jump about
+const PW_=88,PH_=84,BW=132,AX=66,AY=58,MID={};
+function still(eq,cv,d=6,i=0,h=SAVE.hero){const B=BD_[h],x=cv.getContext('2d');cv.width=PW_;cv.height=PH_;if(!B)return;const L=outfit(eq,h),o=x.createImageData(BW,PH_),put=i=>stack(B,L,IDLE[h],d,i,[0,0,BW,PH_,AX,AY],o.data,null,BW,0);const m=L.map(p=>p.id).join()+d;if(MID[m]===undefined){const t=put(0);MID[m]=Math.round(t[0]+t[2]/2-PW_/2)}put(i);for(let k=3;k<o.data.length;k+=4)if(o.data[k])o.data[k]=255;x.putImageData(o,-MID[m],0)}
+// any pose, on a small canvas of its own with his feet at (70,84)
+function shot(eq,h,b,d,i){const B=BD_[h];if(!B)return null;const c=document.createElement('canvas');c.width=140;c.height=120;const x=c.getContext('2d'),o=x.createImageData(140,120);stack(B,outfit(eq,h),b,d,i,[0,0,140,120,70,84],o.data,null,140,0);for(let k=3;k<o.data.length;k+=4)if(o.data[k])o.data[k]=255;x.putImageData(o,0,0);return c}
+// item pictures wear the same colours
+const PIC={'왜검':15,'비취':16,'벼락 부적':17,'피 묻은':18},pic=o=>{for(const k in PIC)if(o.n.includes(k))return'i_'+PIC[k];return'i_'+o.i};
+const tint=(o,d)=>{const p=piece(o),f=p&&(o.n.includes('비취')||o.n.includes('벼락 부적')?o.r===2?BRIGHT:(TINT[p.t]||[])[o.r]:p.f);if(f)for(let k=0;k<d.length;k+=4)if(d[k+3]&&!(d[k+1]>200&&d[k+2]>170&&d[k]<190)){const q=f([d[k],d[k+1],d[k+2]]);if(d[k]+d[k+1]+d[k+2]>70)for(let j=0;j<3;j++)d[k+j]=Math.max(0,Math.min(255,q[j]))}};
+return{shineOf,load,has,dress,still,shot,pic,tint,piece,get now(){return now}}})();
