@@ -71,7 +71,7 @@ const CATS={
  tw:{n:'백호',b:'앞을 막아선다. 요괴가 백호에게 먼저 덤비고, 날아오는 것도 쳐 낸다.',d:'묵직하게 내려앉아 크게 밀치고 1.2초 굳게 한다.',p:'바깥을 돌고, 끝에 울어서 더 오래 굳게 한다.'},
  tl:{n:'표범',b:'빠르다. 체력이 적은 요괴부터 쫓아가 문다.',d:'요괴 4마리를 이어서 문다.',p:'바깥을 돌고, 끝에 가장 약한 셋을 문다.'},
  tc:{n:'창귀',b:'등불로 요괴를 꾀어 한곳에 모은다. 무는 힘은 없다.',d:'떼 한가운데에 나타나 둘레의 요괴를 끌어당기고 불로 태운다.',p:'가운데에 서서 불러, 더 멀리 있는 요괴까지 끌려온다.'}};
-const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',nf0:-1,rid:'',re:0,brk:{},pl:0,lord:0,vs:0,nf1:-1,nj:0,rn:{},tl:{}}),SAVE=BLANK();
+const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',nf0:-1,rid:'',re:0,brk:{},pl:0,lord:0,vs:0,nf1:-1,nj:0,rn:{},tl:{},oops:[]}),SAVE=BLANK();
 // what a hero has on when he is first chosen
 const starter=(h,nx=()=>SAVE.next++)=>h==='hunt'?{bw:{id:nx(),s:'bw',i:19,n:'빛바랜 목궁',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:6,n:'해진 베저고리',r:0,lv:0,st:{hp:8}},ht:{id:nx(),s:'ht',i:5,n:'낡은 전립',r:0,lv:0,st:{crit:2}}}:{sw:{id:nx(),s:'sw',i:1,n:'이 빠진 참수도',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:7,n:'빛바랜 철릭',r:0,lv:0,st:{hp:8}}};
 // each hero keeps his own five pieces; the bag, the coins and the deeds are shared

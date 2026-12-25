@@ -155,9 +155,11 @@ function grass(L,R,rr,fb,way){const A=L.reeds=[],{gw,f}=L,put=(x,y,o)=>{const q=
    const u=Math.hypot((X-r.cx)/r.hw,(Y-r.cy)/r.hh),e=r.k==='boss'?(u>.42&&u<.92?.10:-.3):(u-.62)*.34;if(fb(X/104+40,Y/70)+e<th+rr(-.05,.05))continue;
    if(r.sx&&Math.hypot(r.sx-X,(r.sy-Y)/KD)<74||L.solid.some(p=>Math.hypot(p[1]-X,(p[2]-Y)/KD)<p[3]+13)||L.br.some(b=>Math.hypot(b.x-X,(b.y-Y)/KD)<17))continue;put(X,Y,0)}}
  A.sort((a,b)=>a.y-b.y);const G=L.rg=new Map;for(const r of A){const k=rk(r.x,r.y);let c=G.get(k);if(!c)G.set(k,c=[]);c.push(r)}}
-const eachReed=(L,x,y,r,f)=>{const G=L.rg;if(!G)return;const q=r*KD;for(let j=(y-q)/RC|0;j<=(y+q)/RC;j++)for(let i=(x-r)/RC|0;i<=(x+r)/RC;i++){const c=G.get(j*512+i);if(c)for(const a of c)if(!a.c)f(a)}};
+const allReed=(L,x,y,r,f)=>{const G=L.rg;if(!G)return;const q=r*KD;for(let j=(y-q)/RC|0;j<=(y+q)/RC;j++)for(let i=(x-r)/RC|0;i<=(x+r)/RC;i++){const c=G.get(j*512+i);if(c)for(const a of c)f(a)}},eachReed=(L,x,y,r,f)=>allReed(L,x,y,r,a=>{if(!a.c)f(a)});
 // how deep in the grass a spot is: the number of standing clumps around it
 const hidden=(L,x,y)=>{let n=0;eachReed(L,x,y,22,a=>{const u=a.x-x,v=(a.y-y)/KD;if(u*u+v*v<484)n++});return n};
+// true when grass close by was cut after this moment
+const bared=(L,x,y,t)=>{let n=false;allReed(L,x,y,36,a=>{if(a.c>t&&Math.hypot(a.x-x,(a.y-y)/KD)<36)n=true});return n};
 // the map the ground shader reads
 function paint(L,R,open,way){const{gw,gh,rooms,lanes}=L,n=gw*gh,G=new Float32Array(n),A=new Float32Array(n),I=Float32Array.from(open);
  const box=(a,x0,y0,x1,y1,v)=>{for(let j=Math.max(0,y0/C|0);j<Math.min(gh,y1/C);j++)for(let i=Math.max(0,x0/C|0);i<Math.min(gw,x1/C);i++)a[j*gw+i]=Math.max(a[j*gw+i],v)};
@@ -183,7 +185,7 @@ function doors(L,r,shut){const{gw,wk}=L;if(shut){r.bar=[];for(const d of r.doors
 const inside=(r,x,y,m=0)=>x>r.x0+m&&x<r.x1-m&&y>r.y0+m*KD&&y<r.y1-m*KD;
 // a free spot in a yard, not too close to (x,y)
 function spot(L,r,x,y,m=120){for(let q=0;q<60;q++){const a=r.x0+24+Math.random()*(r.x1-r.x0-48),b=r.y0+18+Math.random()*(r.y1-r.y0-34);if(!L.free[(b/FC|0)*L.fw+(a/FC|0)]||!ok(L,a,b,14))continue;if(Math.hypot(a-x,(b-y)/KD)<m*(1-q/70))continue;return[a,b]}return nearest(L,r.cx,r.cy)}
-return{makeFloor,refresh,at,ok,slide,see,flow,step,doors,inside,spot,nearest,eachReed,hidden}})();
+return{makeFloor,refresh,at,ok,slide,see,flow,step,doors,inside,spot,nearest,eachReed,hidden,bared}})();
 // ---- powers that last for one run only: name, what each level does, small picture
 const POW={
  wind:['칼바람',l=>`3번째 베기가 앞으로 날아가 벤다. 피해 ${20+l*14}`,'M3 12h15a5 5 0 1 0-5-5M3 18h22a4 4 0 1 1-4 5M3 24h9'],

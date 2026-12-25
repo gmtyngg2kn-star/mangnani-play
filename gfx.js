@@ -1,5 +1,5 @@
 // Renderer: pixel sprites with baked normals, lit at low resolution, then scaled up.
-const KY=.5736,MAXL=22,PQ=.72,PW=792,PH=590,MC=8; // PQ: art pixels per world unit. PW, PH: size of the two baked yards. MC: world units per dungeon map cell
+const KY=.5736,MAXL=48,PQ=.72,PW=792,PH=590,MC=8; // PQ: art pixels per world unit. PW, PH: size of the two baked yards. MC: world units per dungeon map cell
 const GFX=(()=>{
 const cv=document.getElementById('c');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
@@ -34,7 +34,7 @@ ${NOISE}void main(){ivec2 t=ivec2(r.xy)+ivec2(clamp(l,vec2(0),r.zw-1.));vec4 a=t
  o0=vec4(c,e);o1=vec4(n.xy,min(H,255.)/255.,hr?.8:1.);}`;
 const GEND=`c=c*(1.-d.a*.62)+d.rgb*.8;gl_FragDepth=clamp(1.-w.y*1.428/2600.,0.,1.);o0=vec4(c,0);o1=vec4(mix(n.xy,vec2(.5,.91),d.a*.5),0,.5*step(.35,d.a));}`;
 const GFS=`in vec2 uv;uniform sampler2D g,gn,dec;uniform vec2 cam,view;layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;
-void main(){vec2 w=cam+vec2(gl_FragCoord.x,view.y-gl_FragCoord.y);ivec2 t=ivec2(clamp(w,vec2(0),vec2(${PW-1},${PH-1})));vec3 c=texelFetch(g,t,0).rgb;vec4 d=texelFetch(dec,t,0);vec3 n=texelFetch(gn,t,0).rgb;
+void main(){vec2 w=cam+vec2(gl_FragCoord.x,view.y-gl_FragCoord.y);const vec2 E=vec2(${PW-1},${PH-1});ivec2 t=ivec2(clamp(min(abs(w),2.*E-w),vec2(0),E));vec3 c=texelFetch(g,t,0).rgb;vec4 d=texelFetch(dec,t,0);vec3 n=texelFetch(gn,t,0).rgb;
  ${GEND}`;
 // dungeon map texel: r inside the yard, g paved, b nearness to any yard, a trodden
 const GFS3=`in vec2 uv;uniform sampler2D g,gn,dec,map;uniform vec2 cam,view,msz;uniform vec3 tint;layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;
@@ -51,7 +51,7 @@ void main(){ivec2 f=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(A,f,0),b=texelFetch
  vec2 n2=b.xy*2.-1.;vec3 n=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));float H=b.b*255.;float gy=w.y+H;bool spr=b.a>.75;float wet=(b.a>.3&&b.a<.7)?1.:0.;
  vec3 al=a.rgb*a.rgb;ivec2 wi=ivec2(floor(w));float dith=(B[(wi.x&3)+(wi.y&3)*4]+.5)/16.-.5;
  vec3 M=normalize(vec3(-.52,.62,.36));float md=max(0.,dot(n,M));if(spr)md=floor(md*3.+.5)/3.;float moon=md*(spr?1.:1.-sh*.82);
- float edge=smoothstep(0.,92.,min(min(w.x+10.,wd.x-w.x+10.),(wd.y-gy+16.)*1.4));edge=.25+.75*edge;
+ float ed=min(min(w.x+10.,wd.x-w.x+10.),(min(wd.y-gy+16.,gy+66.))*1.4),edge=(.25+.75*smoothstep(0.,92.,ed))*smoothstep(-120.,-6.,ed); // darker towards the end of the world, and past it nothing
  vec3 L=vec3(.040,.045,.078)*edge*(spr?1.7:1.)*(1.-sh*.25);L+=vec3(.125,.165,.26)*(spr?1.5:1.)*moon*edge;L+=amb*edge;
  vec3 fogl=vec3(.020,.026,.044);float spec=0.;
  for(int i=0;i<ln;i++){vec4 p=lp[i];float dx=p.x-w.x,dy=(p.y-gy)/${KY},dz=(p.z-H)/.8192;float d2=dx*dx+dy*dy+dz*dz;float R2=p.w*p.w;if(d2>R2)continue;float at=1.-d2/R2;at*=at;
@@ -105,7 +105,7 @@ void main(){vec3 c=texelFetch(s,ivec2(gl_FragCoord.xy),0).rgb;c+=texture(b1,uv).
  if(useLut>.5){ivec3 i=ivec3(clamp(c+d*.022,0.,1.)*31.+.5);c=texelFetch(lut,ivec2(i.r+i.b*32,i.g),0).rgb;}o=vec4(c,1);}`;
 const PFS=`in vec2 uv;uniform sampler2D s;uniform vec2 res,view,frac,ctr;uniform float scale,punch,ang,ca,lines,time;out vec4 o;
 float h1(float p){p=fract(p*.1031);p*=p+33.33;return fract(p*p*2.);}
-vec3 g(vec2 p){return texelFetch(s,ivec2(clamp(p,vec2(0),view-1.)),0).rgb;}
+vec3 g(vec2 p){vec2 i=floor(p),f=p-i,q=i+clamp(f*scale,0.,.5)+clamp((f-1.)*scale+.5,0.,.5);return texture(s,clamp(q,vec2(.5),view-.5)/view).rgb;}
 void main(){vec2 a=gl_FragCoord.xy-ctr*res;float sn=sin(ang),cs=cos(ang);a=mat2(cs,sn,-sn,cs)*a*(1.-punch);vec2 p=(a+ctr*res)/scale+vec2(frac.x,-frac.y)+1.;vec3 c=g(p);
  vec2 q=((floor(gl_FragCoord.xy/scale)+.5)*scale-ctr*res)/min(res.x,res.y);float r=length(q);
  if(ca>.01){vec2 d=q/max(r,.01)*ca*smoothstep(.05,.6,r);c.r=g(p+d).r;c.b=g(p-d).b;}
@@ -131,13 +131,16 @@ const put=(B,a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p)=>{if(B.n>=B.max)return;const D=B.d
 const up=B=>{gl.bindVertexArray(B.va);gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,B.d,0,B.n*16)},draw=B=>{if(B.n){gl.bindVertexArray(B.va);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,B.n)}},full=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
 const bind=(u,i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,i)};
 let T={},vw=0,vh=0,scale=3,W=0,H=0,R=null,DPR=1;
-let FAR=1;
-function size(lw,lh,far=1){ // far: how much more to see on an upright screen
- const dpr=Math.min(devicePixelRatio||1,2.5),w=Math.max(1,Math.round(lw*dpr)),h=Math.max(1,Math.round(lh*dpr));if(w===W&&h===H&&far===FAR)return;FAR=far;W=cv.width=w;H=cv.height=h;DPR=dpr;
- scale=Math.max(1,Math.round(Math.min(w,h)/(w>h?232:202*far)));scale=Math.max(scale,w/PW,h/PH);vw=Math.ceil(w/scale)+2;vh=Math.ceil(h/scale)+2;
+let BASE='';
+// base: how many art pixels the short side of the screen shows. step: a monitor keeps whole or half steps of size, a phone's pixels are too fine for that to matter.
+// far: how much further than that the player likes to stand. On a monitor it is measured from the step really taken, and falls back to quarter steps, so that no two choices ever look the same
+const fit=(s,q)=>Math.max(1,Math.round(s/q)*q);
+function size(lw,lh,base,step=0,far=1){
+ const dpr=Math.min(devicePixelRatio||1,2.5),w=Math.max(1,Math.round(lw*dpr)),h=Math.max(1,Math.round(lh*dpr));if(w===W&&h===H&&base+'x'+far===BASE)return;BASE=base+'x'+far;W=cv.width=w;H=cv.height=h;DPR=dpr;
+ const m=Math.min(w,h);if(step){scale=fit(m/base,step);if(far!==1){const t=scale/far,u=fit(t,step);scale=u!==scale&&Math.abs(Math.log(u/t))<.08?u:fit(t,step/2)}}else{const s=m/base/far,r=Math.round(s);scale=Math.max(1,Math.abs(r-s)<s*.04?r:s)}scale=Math.max(scale,w/PW/1.5,h/PH/1.5);vw=Math.ceil(w/scale)+2;vh=Math.ceil(h/scale)+2;
  if(R)for(const x of R.t)gl.deleteTexture(x);if(R)for(const x of R.f)gl.deleteFramebuffer(x);const N=gl.NEAREST,Li=gl.LINEAR;
  const A=tex(vw,vh,...U8,N),Nn=tex(vw,vh,...U8,N),S=tex(vw,vh,...U8,N),L=tex(vw,vh,...F,Li);const fg=fbo(A,Nn);const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,vw,vh);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
- const Cc=tex(vw,vh,...U8,N);const fs=fbo(S),fl=fbo(L),fc=fbo(Cc),b=[];for(let i=1;i<=4;i++){const x=Math.max(2,vw>>i),y=Math.max(2,vh>>i),t=tex(x,y,...F,Li),t2=tex(x,y,...F,Li);b.push({x,y,t,f:fbo(t),t2,f2:fbo(t2)})}
+ const Cc=tex(vw,vh,...U8,Li);const fs=fbo(S),fl=fbo(L),fc=fbo(Cc),b=[];for(let i=1;i<=4;i++){const x=Math.max(2,vw>>i),y=Math.max(2,vh>>i),t=tex(x,y,...F,Li),t2=tex(x,y,...F,Li);b.push({x,y,t,f:fbo(t),t2,f2:fbo(t2)})}
  R={A,Nn,S,L,Cc,fg,fs,fl,fc,b,t:[A,Nn,S,L,Cc,...b.flatMap(o=>[o.t,o.t2])],f:[fg,fs,fl,fc,...b.flatMap(o=>[o.f,o.f2])]}}
 const load=(k,src)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{if(k==='spr'||k==='sprB'){const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);api[k==='spr'?'pix':'pixB']=x.getImageData(0,0,c.width,c.height);c.width=c.height=0}gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);T[k]=tex(1,1,...U8,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);ok()};i.onerror=no;i.src=src});
 // the valley comes as a second sheet with its own ground and colours. Its frames are marked b, and are drawn in a turn of their own: depth sorts the two
@@ -158,7 +161,7 @@ function render(s){const X=s.cx*PQ,Y=s.cy*PQ,cx=Math.floor(X),cy=Math.floor(Y);g
  gl.useProgram(Pd.p);let src=R.L,sx=vw,sy=vh;R.b.forEach((b,i)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.x,b.y);bind(Pd.u.s,0,src);gl.uniform2f(Pd.u.px,.5/sx,.5/sy);gl.uniform1f(Pd.u.th,i?0:.7);full();src=b.t;sx=b.x;sy=b.y});
  gl.useProgram(Pu.p);for(const b of R.b){gl.bindFramebuffer(gl.FRAMEBUFFER,b.f2);gl.viewport(0,0,b.x,b.y);bind(Pu.u.s,0,b.t);gl.uniform2f(Pu.u.px,1/b.x,1/b.y);full()}
  gl.bindFramebuffer(gl.FRAMEBUFFER,R.fc);gl.viewport(0,0,vw,vh);gl.useProgram(Pc.p);view(Pc.u);bind(Pc.u.s,0,R.L);bind(Pc.u.b1,1,R.b[0].t2);bind(Pc.u.b2,2,R.b[1].t2);bind(Pc.u.b3,3,R.b[2].t2);bind(Pc.u.lut,4,sc_===2&&look.b&&lutB?lutB:lut);gl.uniform1f(Pc.u.hurt,s.hurt);gl.uniform1f(Pc.u.rage,s.rage);gl.uniform1f(Pc.u.inv,s.inv);gl.uniform1f(Pc.u.useLut,lutOn);full();
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(Pp.p);bind(Pp.u.s,0,R.Cc);gl.uniform2f(Pp.u.res,W,H);gl.uniform2f(Pp.u.view,vw,vh);gl.uniform2f(Pp.u.frac,X-cx,Y-cy);gl.uniform2f(Pp.u.ctr,s.fx,1-s.fy);gl.uniform1f(Pp.u.scale,scale);gl.uniform1f(Pp.u.punch,s.punch);gl.uniform1f(Pp.u.ang,s.ang);gl.uniform1f(Pp.u.ca,s.ca);gl.uniform1f(Pp.u.lines,s.lines);gl.uniform1f(Pp.u.time,s.t%60);full();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(Pp.p);bind(Pp.u.s,0,R.Cc);gl.uniform2f(Pp.u.res,W,H);gl.uniform2f(Pp.u.view,vw,vh);{const q=Number.isInteger(scale)?v=>Math.round(v*scale)/scale:v=>v;gl.uniform2f(Pp.u.frac,q(X-cx),q(Y-cy))}gl.uniform2f(Pp.u.ctr,s.fx,1-s.fy);gl.uniform1f(Pp.u.scale,scale);gl.uniform1f(Pp.u.punch,s.punch);gl.uniform1f(Pp.u.ang,s.ang);gl.uniform1f(Pp.u.ca,s.ca);gl.uniform1f(Pp.u.lines,s.lines);gl.uniform1f(Pp.u.time,s.t%60);full();
  sb.n=sB.n=sR.n=fb_.n=db.n=gb.n=0;ln=0}
 const Pz=prog(FULL,'uniform float a;out vec4 o;void main(){o=vec4(0,0,0,a);}');
 function fade(a){gl.bindFramebuffer(gl.FRAMEBUFFER,decF);gl.viewport(0,0,pw,ph);gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(Pz.p);gl.uniform1f(Pz.u.a,a);full();gl.disable(gl.BLEND)}

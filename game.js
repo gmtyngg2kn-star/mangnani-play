@@ -1,10 +1,10 @@
 {
 const $=i=>document.getElementById(i),R=Math.random,rr=(a,b)=>a+R()*(b-a),cl=(x,a,b)=>x<a?a:x>b?b:x,TAU=Math.PI*2,KD=.62;
-const wrap=a=>{a=(a+Math.PI)%TAU;if(a<0)a+=TAU;return a-Math.PI},dirOf=a=>((Math.round(-a/(Math.PI/4))%8)+8)%8;
+const wrap=a=>{a=(a+Math.PI)%TAU;if(a<0)a+=TAU;return a-Math.PI},dirOf=a=>((Math.round(-a/(Math.PI/4))%8)+8)%8|0;
 const ang=(ax,ay,bx,by)=>Math.atan2((by-ay)/KD,bx-ax),dist=(ax,ay,bx,by)=>Math.hypot(bx-ax,(by-ay)/KD);
 const touch=matchMedia('(pointer:coarse)').matches,app=$('app');document.body.classList.toggle('touch',touch);
 // ---- saved options
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches;const OPT={fx:8,mus:6,loud:0,shake:still?0:1,vib:1,btn:1,txt:0,hand:0,hit:1};try{Object.assign(OPT,JSON.parse(localStorage.getItem('mang-opt')||'{}'))}catch(e){}if(OPT.dmg===undefined)OPT.dmg=OPT.num===0?0:2;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;const OPT={fx:8,mus:6,loud:0,shake:still?0:1,vib:1,btn:1,view:1,vpc:1,txt:0,hand:0,hit:1};try{Object.assign(OPT,JSON.parse(localStorage.getItem('mang-opt')||'{}'))}catch(e){}if(OPT.dmg===undefined)OPT.dmg=OPT.num===0?0:2;
 let hadOpt=false;try{hadOpt=!!localStorage.getItem('mang-opt')}catch(e){}SYNC.opt=()=>OPT;
 const keep=q=>{try{localStorage.setItem('mang-opt',JSON.stringify(OPT))}catch(e){}hadOpt=true;if(!q)SYNC.mark()};
 // Android: Vibration API. Older iPhones (iOS 17.4 to 26.4): the tick of a native switch. Newer iPhones offer pages nothing.
@@ -24,7 +24,8 @@ const mark=(x,y,r,t,w,dm,o)=>HZ.push({x,y,r,t:-t,d:w,dmg:dm,...o});
 const go=(e,b,v,dt)=>{const x=e.x+Math.cos(b)*v*dt,y=e.y+Math.sin(b)*v*KD*dt;if(!LV||DGN.ok(LV,x,y,DGN.ok(LV,e.x,e.y,12)?11:6)){e.x=x;e.y=y;return true}return false};
 const rock=(x,y,r)=>SOLID.some(p=>p[3]>8&&Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+r);
 // what is being done (pt), for how long (pd), what was done last
-const cast=(e,p,t)=>{e.st='cast';e.t=0;e.pt=p;e.pd=t;e.n=0;e.jz=0;e.last=p};
+// ga, where it will go, and gx, where it will land, start from something: the very first frame of a move is drawn too
+const cast=(e,p,t)=>{e.st='cast';e.t=0;e.pt=p;e.pd=t;e.n=0;e.jz=0;e.ga=e.a;e.gx=undefined;e.last=p};
 const landing=(e,q)=>!LV?[cl(q[0],40,WW-40),cl(q[1],245,WH-40)]:e.rm&&!DGN.inside(e.rm,q[0],q[1],20)||!DGN.ok(LV,q[0],q[1],14)?DGN.nearest(LV,q[0],q[1]):q;
 const aimLeap=(e,x,y,a)=>{e.gx=x;e.gy=y;e.ox=undefined;e.a=a};
 // from where it stands to where it aimed, between two moments of the cast; true when it lands
@@ -100,7 +101,7 @@ const LEAD={elite:'B',exit:'A',boss:'L'};
 const RN=['p_reed0','p_reed1','p_reed2'],bent=new Set;
 const TAN=[[.62,.52,.34],[.40,.32,.18],[.80,.74,.58]];
 // a blade, an arrow, a claw goes through it
-function mow(x,y,r,a,arc=9){if(!LV||!LV.rg)return 0;let n=0;DGN.eachReed(LV,x,y,r+4,q=>{const d=dist(x,y,q.x,q.y);if(d>r+4||!(arc>6||d<18||Math.abs(wrap(ang(x,y,q.x,q.y)-a))<arc/2+.12))return;q.c=1;bent.delete(q);
+function mow(x,y,r,a,arc=9){if(!LV||!LV.rg)return 0;let n=0;DGN.eachReed(LV,x,y,r+4,q=>{const d=dist(x,y,q.x,q.y);if(d>r+4||!(arc>6||d<18||Math.abs(wrap(ang(x,y,q.x,q.y)-a))<arc/2+.12))return;q.c=T+1;bent.delete(q);
   if(n++<14){const b=d>4?ang(x,y,q.x,q.y):rr(0,TAU);for(let i=0;i<3;i++)part(q.x+rr(-8,8),q.y,rr(8,30),Math.cos(b)*rr(20,110)+rr(-20,20),Math.sin(b)*rr(12,60),rr(30,110),rr(.45,.9),TAN[R()*3|0],1,rr(1,2),150);
    if(n<7&&AF.length<110)AF.push({f:SPR[RN[q.k]],x:q.x,y:q.y,z:3,t:0,half:1,ca:-Math.PI/2,cd:-2,vx:Math.cos(b)*rr(24,60),vy:Math.sin(b)*rr(14,34),vz:rr(50,96),vr:rr(-3,3),rot:0,life:rr(.4,.6),fl:0})}});
  if(n){SND.play('reap');SAVE.st.reed=(SAVE.st.reed||0)+n;DEEDS.soon();if(R()<n*.0012&&H.hp<ST.hp&&H.st!=='dead'){const h=Math.round(ST.hp*.08);H.hp=Math.min(ST.hp,H.hp+h);fxs(2,H.x,H.y,0,50,50*KD,.45,[.5,1.2,.5],.8);num(H.x,H.y-10,h,1);SND.play('soul')}}return n}
@@ -190,8 +191,8 @@ function lord(e,dt,d,a){const k=e.k,P2=e.p2;
   // a leap onto where you stand. In the open once; angry, up to three times
   if(e.pt==='leap'){const n=P2?3:1,D=1.0;for(let i=0;i<n;i++){const t=i*D;if(on(t+.02)){const q=landing(e,[H.x,H.y]);mark(q[0],q[1],64,0,.84,28);aimLeap(e,q[0],q[1],ang(e.x,e.y,q[0],q[1]));SND.play('growl')}if(e.t>=t&&e.t<t+D)leapTo(e,t+.36,t+.84,64)}}
   // into the grass: only the one eye shows. It never steps out of the grass by itself; cut the grass and it is found out
-  if(e.pt==='hide'){if(!e.hd){e.hd=lair(e.rm,90)||[e.x,e.y];e.hid=0;SND.play('growl')}if(!e.hid){const b=ang(e.x,e.y,e.hd[0],e.hd[1]);if(dist(e.x,e.y,e.hd[0],e.hd[1])>22&&e.t<2.4){go(e,b,250,dt)||go(e,b+.8,250,dt)||go(e,b-.8,250,dt);face_(e,b,dt,9);e.w+=dt*16}else if(DGN.hidden(LV,e.x,e.y)>2){e.hid=1;e.t=3;SND.play('rustle')}else{e.st='walk';e.cool=.2;e.hd=null}}
-   else{if(DGN.hidden(LV,e.x,e.y)<2){e.hid=0;e.st='hit';e.t=1.5;e.dz=1.5;e.cool=.6;say('억새가 걷히자 산군이 드러났다');SND.play('tiger');tally('found');e.hd=e.hq=null;return}const q=e.hq;if(!q||dist(e.x,e.y,q[0],q[1])<16){let m=null;for(let i=0;i<8;i++){const c=lair(e.rm,60);if(c&&dist(e.x,e.y,c[0],c[1])<140){m=c;break}}e.hq=m||[e.x,e.y]}else{const b=ang(e.x,e.y,q[0],q[1]);DGN.hidden(LV,e.x+Math.cos(b)*14,e.y+Math.sin(b)*14*KD)>2?go(e,b,64,dt):e.hq=null}if(e.t>4.6||d<70&&e.t>3.5){e.hid=0;e.hq=e.hd=null;cast(e,'leap',P2?3.3:1.2);return}}}
+  if(e.pt==='hide'){if(!e.hd){e.hd=lair(e.rm,90)||[e.x,e.y];e.hid=0;SND.play('growl')}if(!e.hid){const b=ang(e.x,e.y,e.hd[0],e.hd[1]);if(dist(e.x,e.y,e.hd[0],e.hd[1])>22&&e.t<2.4){go(e,b,250,dt)||go(e,b+.8,250,dt)||go(e,b-.8,250,dt);face_(e,b,dt,9);e.w+=dt*16}else if(DGN.hidden(LV,e.x,e.y)>2){e.hid=1;e.t=3;e.hc=T+1;SND.play('rustle')}else{e.st='walk';e.cool=.2;e.hd=null}}
+   else{const bare=DGN.hidden(LV,e.x,e.y)<2;if(bare&&!DGN.bared(LV,e.x,e.y,e.hc))e.t=Math.max(e.t,4.7);else if(bare){e.hid=0;e.st='hit';e.t=1.5;e.dz=1.5;e.cool=.6;say('억새가 걷히자 산군이 드러났다');SND.play('tiger');tally('found');e.hd=e.hq=null;return}const q=e.hq;if(!q||dist(e.x,e.y,q[0],q[1])<16){let m=null;for(let i=0;i<8;i++){const c=lair(e.rm,60);if(c&&dist(e.x,e.y,c[0],c[1])<140){m=c;break}}e.hq=m||[e.x,e.y]}else{const b=ang(e.x,e.y,q[0],q[1]);DGN.hidden(LV,e.x+Math.cos(b)*14,e.y+Math.sin(b)*14*KD)>2?go(e,b,64,dt):e.hq=null}if(e.t>4.6||d<70&&e.t>3.5){e.hid=0;e.hq=e.hd=null;cast(e,'leap',P2?3.3:1.2);return}}}
   // the roar: the eaten get up
   if(e.pt==='roar'){if(on(.25)){SND.play('tiger');shake(10);for(let i=0;i<3;i++)later(i*.12,()=>fxs(2,e.x,e.y-16,0,90+i*70,(90+i*70)*KD,.55,[1,.6,.3],.7))}if(on(.6)&&e.rm){for(let i=0;i<(P2?4:3);i++){const b=rr(0,TAU),q=landing(e,[H.x+Math.cos(b)*150,H.y+Math.sin(b)*150*KD]);spawn('c',q[0],q[1],e.rm).cool=rr(.6,2)}for(let i=0;i<3+dens*2;i++){const q=lair(e.rm,90);if(!q)break;arrive(spawn('y',q[0],q[1],e.rm),e.rm,1)}G.boss=e}
    if(P2&&on(.8))for(let i=0;i<8;i++){const q=i?[H.x+rr(-170,170),H.y+rr(-110,110)]:[H.x,H.y];if(DGN.at(LV,...q))mark(q[0],q[1],44,i*.16,1,22,{fall:2})}}
@@ -524,7 +525,7 @@ const TRICK={
  thief:t=>t<.25?0:t<.95?1:t<1.58?2:3,general:t=>t<.75?0:t<1.27?1+(t*13&1):3,rebel:t=>(t*7|0)%4,shaman:t=>t<1.35?(t*6|0)%2:t<1.74?2:3};
 // ---- enemies
 const efr=e=>{const d=dirOf(e.a);if(e.k.fr){const f=e.k.fr(e,d);if(f)return f}if(e.st==='cast'){if(e.k.nm)return e.pt==='blow'?SPR[e.k.a][d][e.t<.2?0:e.t<.48?1:e.t<.58?2:3]:SPR[e.k.c][d][TRICK[e.k.nm.q](e.t,e.p2)];return SPR.z_cast[d][(e.t*6|0)%3]}if(e.st==='atk'){let t=e.t,i=0;while(i<e.k.at.length-1&&t>e.k.at[i])t-=e.k.at[i++];return SPR[e.k.a][d][i]}const W=SPR[e.k.w][d];return W[(e.w|0)%W.length]};
-function spawn(id,x,y,rm){const k=KIND[id],hm=(LV?1+G.depth*.36:(1+G.time/150)*(1+G.depth*.45))*HM[dens];const e={id,k,rm,lt:0,see:!LV,sd:R()<.5?-1:1,bh:0,fz:0,x,y,vx:0,vy:0,a:ang(x,y,H.x,H.y),st:'walk',t:0,w:R()*6,hp:k.hp*hm,mx:k.hp*hm,sp:1,fl:0,cool:rr(0,.6),ph:R()*TAU,sv:rr(.82,1.2),tn:rr(.05,.45)};E.push(e);if(k.big)G.boss=e;return e}
+function spawn(id,x,y,rm){const k=KIND[id],hm=(LV?1+G.depth*.36:(1+G.time/150)*(1+G.depth*.45))*HM[dens];const e={id,k,rm,lt:0,see:!LV,sd:R()<.5?-1:1,bh:0,fz:0,x,y,vx:0,vy:0,a:ang(x,y,H.x,H.y),ga:0,st:'walk',t:0,w:R()*6,hp:k.hp*hm,mx:k.hp*hm,sp:1,fl:0,cool:rr(0,.6),ph:R()*TAU,sv:rr(.82,1.2),tn:rr(.05,.45)};E.push(e);if(k.big)G.boss=e;return e}
 function director(dt){G.time+=dt;G.spawn-=dt;const cap=CAPS[dens],want=Math.min(cap,14+G.time*(cap/38)+G.kills*.12);if(G.kills>=G.nextO&&!G.boss){G.nextO=G.kills+190;const a=rr(0,TAU);const x=cl(H.x+Math.cos(a)*130,90,WW-90),y=cl(H.y+Math.sin(a)*90,270,WH-70);spawn('o',x,y);SND.play('roar');shake(6);say('두억시니가 나타났다')}
  if(G.spawn<=0&&E.length<want){G.spawn=rr(.10,.32);const n=Math.min(want-E.length,2+R()*(3+dens*4)|0),id=R()<.4?'g':R()<.55?'b':'d';const a=rr(0,TAU),rad=Math.max(GFX.vw,GFX.vh)*rr(.42,.62)+20;let x=cl(H.x+Math.cos(a)*rad,40,WW-40),y=cl(H.y+Math.sin(a)*rad*.62,240,WH-40);if(dist(x,y,H.x,H.y)<90)return;for(let i=0;i<n;i++)spawn(R()<.75?id:'gbd'[R()*3|0],cl(x+rr(-62,62),36,WW-36),cl(y+rr(-40,40),236,WH-36))}}
 const grid=new Map;let FF=null,ffT=0;
@@ -596,7 +597,7 @@ function walk(e,dt,d,a){const k=e.k;let go=a,v=k.sp*e.sv,mv=1;
  else if(e.see){mv=d>k.reach*.72;go+=e.id==='g'||e.id==='v'?Math.sin(T*2+e.ph)*.5:e.id==='d'?Math.sin(T*3+e.ph)*.35:0}
  if(mv){e.x+=Math.cos(go)*v*dt;e.y+=Math.sin(go)*v*KD*dt;e.w+=dt*k.wf}else e.w+=dt*k.wf*.4}
 // ---- the named: one plain blow, one trick of their own
-function named(e,dt,d,a){const k=e.k,q=k.nm.q,hot=e.hp<e.mx*.5,cast=(p,t)=>{e.st='cast';e.t=0;e.pt=p;e.pd=t;e.n=0;e.a=a},go=(b,v)=>{const x=e.x+Math.cos(b)*v*dt,y=e.y+Math.sin(b)*v*KD*dt;if(!LV||DGN.ok(LV,x,y,DGN.ok(LV,e.x,e.y,12)?12:6)){e.x=x;e.y=y;return true}return false},mark=(x,y,r,t,w,dm)=>HZ.push({x,y,r,t:-t,d:w,dmg:dm});
+function named(e,dt,d,a){const k=e.k,q=k.nm.q,hot=e.hp<e.mx*.5,cast=(p,t)=>{e.st='cast';e.t=0;e.pt=p;e.pd=t;e.n=0;e.ga=e.a=a},go=(b,v)=>{const x=e.x+Math.cos(b)*v*dt,y=e.y+Math.sin(b)*v*KD*dt;if(!LV||DGN.ok(LV,x,y,DGN.ok(LV,e.x,e.y,12)?12:6)){e.x=x;e.y=y;return true}return false},mark=(x,y,r,t,w,dm)=>HZ.push({x,y,r,t:-t,d:w,dmg:dm});
  if(hot&&!e.p2){e.p2=1;SND.play('roar');fxs(2,e.x,e.y,0,110,110*KD,.6,k.nm.c,.9);shake(9)}
  if(e.st==='atk')e.st='walk';
  if(e.st==='cast'){const p=e.t;e.t+=dt;const on=t=>p<t&&e.t>=t;
@@ -618,7 +619,7 @@ function named(e,dt,d,a){const k=e.k,q=k.nm.q,hot=e.hp<e.mx*.5,cast=(p,t)=>{e.st
  if(e.cool>0||H.st==='dead')return;
  if(d<75&&e.last!=='blow'&&R()<.6){e.last='blow';cast('blow',.75)}else{e.last=q;SND.play('mok');cast(q,{clown:1.5,killer:hot?3.4:2.3,thief:2,general:1.6,rebel:1.9,shaman:2}[q])}}
 // ---- 목 없는 주지
-function abbot(e,dt,d,a){const k=e.k,P2=e.p2,cast=(p,t)=>{e.st='cast';e.t=0;e.pt=p;e.pd=t;e.n=0};
+function abbot(e,dt,d,a){const k=e.k,P2=e.p2,cast=(p,t)=>{e.st='cast';e.t=0;e.pt=p;e.pd=t;e.n=0;e.ga=e.a};
  if(!P2&&(e.hp<e.mx*.5||cur('abbot')&&e.cool<=0)){e.p2=1;cast('call',1.5);SND.play('roar');SND.play('bell');say('내 목을 찾아다오');for(let i=0;i<4;i++)later(i*.14,()=>fxs(2,e.x,e.y,0,120+i*40,(120+i*40)*KD,.6,CY,.8));shake(12);hs=.12;return}
  if(e.st==='atk'){strikeBack(e,dt,d,a);if(e.st==='walk')e.cool=P2?rr(.5,.9):rr(.9,1.4);return}
  if(e.st==='cast'){const p=e.t;e.t+=dt;const on=t=>p<t&&e.t>=t;e.a+=wrap(a-e.a)*Math.min(1,dt*4);
@@ -645,6 +646,9 @@ function shots(dt){if(FO.length)foxFly(dt);
  live(FP,p=>{p.t+=dt;p.x+=Math.cos(p.a)*430*dt;p.y+=Math.sin(p.a)*430*KD*dt;if(LV&&!DGN.at(LV,p.x,p.y))return false;let n=0;for(const e of E)if(!e.dead&&!p.set.has(e)&&dist(p.x,p.y,e.x,e.y)<p.r*.7+e.k.r){p.set.add(e);if(hurt(e,p.dm,p.a,110,{pw:1.3}))n++}smash(p.x,p.y,p.r*.6);if(n)SND.play('hit',n);return p.t<.5});
  live(HZ,h=>{const b=h.t;h.t+=dt;if(!h.dmg)return h.t<h.d;if(b<h.d&&h.t>=h.d){slamFx(h.x,h.y,h.r+6);if(LV)smash(h.x,h.y,h.r);if(h.pw){SND.play('bolt');fxs(3,h.x,h.y-12,0,h.r,h.r*.9,.25,EMB,1);burst(h.x,h.y,h.r+8,60*(1+G.depth*.36),EMB,{kb:280,stun:.4,fl:1})}if(dist(h.x,h.y,H.x,H.y)<h.r)hitHero(h.dmg,ang(h.x,h.y,H.x,H.y))}return h.t<h.d+(h.up?.6:0)})}
 // while talking upright, the panel hides the lower part, so the view may pass the edge of the map
+const LEAN=v=>Math.min(v,56);
+// standing far back in a wide window the eye can see past the end of a small yard: then the yard stays in the middle, and what lies beyond is night
+const hold=(v,m)=>m<0?m/2:cl(v,0,m);
 const maxX=()=>WW-GFX.vw*(state==='talk'&&GFX.vh<GFX.vw?.5:1);
 const maxY=()=>WH-GFX.vh*(state==='talk'&&GFX.vh>=GFX.vw?.34:1);
 // ---- step
@@ -666,16 +670,16 @@ function step(dt){T+=dt;fadeT-=dt;if(fadeT<=0){fadeT=.5;GFX.fade(.055)}let sd=dt
  live(SO,s=>{s.t+=pd;if(s.t<0){s.z+=pd*26;return true}const dx=H.x-s.x,dy=H.y-s.y,d=Math.hypot(dx,dy);s.v+=pd*620;const a=Math.atan2(dy,dx);s.a+=wrap(a-s.a)*Math.min(1,pd*(5+s.t*14));s.x+=Math.cos(s.a)*s.v*pd;s.y+=Math.sin(s.a)*s.v*pd;s.z+=(20-s.z)*pd*5;if(d<12||s.t>1.6){if(H.rage<=0&&H.st!=='dead'){const o=H.soul;H.soul=Math.min(100,H.soul+.6*ST.soul);if((o/25|0)<(H.soul/25|0)){fxs(2,H.x,H.y-14,0,46,46,.4,CY,.6);if(H.soul>=100){SND.play('ready');say(hunt()?'산군 준비':'살풀이 준비')}}}SND.play('soul');return false}return true});
  live(Q,n=>{n.t+=dt;return n.t<.62});
  if(R()<dt*26){const c=cam;part(c.x+R()*GFX.vw,c.y+R()*GFX.vh+20,rr(0,40),rr(-16,-4),rr(-3,3),rr(4,16),rr(1.4,3),R()<.5?[.5,.2,.06]:[.10,.32,.3],.1,1,-2)}
- for(const f of FIRE)if(f[2]<30&&!f[5]&&(!LV||Math.abs(f[0]-H.x)<420&&Math.abs(f[1]-H.y)<420)&&R()<dt*9)part(f[0]+rr(-6,6),f[1],f[2]-2,rr(-9,5),0,rr(26,52),rr(.5,1.2),EMB,.05,1,-12);
+ for(const f of FIRE)if(f[2]<30&&!f[5]&&(!LV||Math.abs(f[0]-H.x)<520&&Math.abs(f[1]-H.y)<420)&&R()<dt*9)part(f[0]+rr(-6,6),f[1],f[2]-2,rr(-9,5),0,rr(26,52),rr(.5,1.2),EMB,.05,1,-12);
  // camera
  // follows the feet and eases toward the walking direction only; aiming never swings the view
  const vw=GFX.vw,vh=GFX.vh,ti=state==='title',lk=1-Math.exp(-dt*1.6);cam.lx+=((H.mv?inp.x*12:0)-cam.lx)*lk;cam.ly+=((H.mv?inp.y*8:0)-cam.ly)*lk;
- {const b=state==='play'&&LV&&G.boss&&!G.boss.dead&&dist(H.x,H.y,G.boss.x,G.boss.y)<330?G.boss:null,q=1-Math.exp(-dt*1.8);cam.bx=(cam.bx||0)+((b?cl((b.x-H.x)*.35,-vw*.14,vw*.14):0)-(cam.bx||0))*q;cam.by=(cam.by||0)+((b?cl((b.y-H.y)*.55,-vh*.17,vh*.10):0)-(cam.by||0))*q}
- const tk=state==='talk'&&whoT,wd=vw>vh,tx=tk?(H.x+whoT.x)/2-vw*(wd?.25:.5):H.x-vw/2+cam.lx+(cam.bx||0),ty=tk?(H.y+whoT.y)/2-22-vh*(wd?.5:.19):H.y-vh/2-(ti?vh*.10:12)+cam.ly+(cam.by||0)+(touch&&!ti&&!wd?vh*(scene===1?.02:.07):0),k=1-Math.exp(-dt*(spd()?4:5.5));cam.x+=(cl(tx,0,maxX())-cam.x)*k;cam.y+=(cl(ty,0,maxY())-cam.y)*k;cam.pz*=Math.exp(-dt*13);cam.ca*=Math.exp(-dt*10);cam.ln=Math.max(0,cam.ln-dt*4.5);cam.inv-=dt;cam.ik-=dt;const low=state==='play'&&H.hp<ST.hp*.3&&H.hp>0?.30+.18*Math.sin(T*7):0;cam.hurt=Math.max(low,(cam.hurt||0)-dt*2.8);live(BLOT,b=>(b.t+=dt)<1.5);cam.rage=(cam.rage||0)+((H.rage>0?1:0)-(cam.rage||0))*Math.min(1,dt*5);
+ {const b=state==='play'&&LV&&G.boss&&!G.boss.dead&&dist(H.x,H.y,G.boss.x,G.boss.y)<330?G.boss:null,q=1-Math.exp(-dt*1.8);cam.bx=(cam.bx||0)+((b?cl((b.x-H.x)*.35,-LEAN(vw*.14),LEAN(vw*.14)):0)-(cam.bx||0))*q;cam.by=(cam.by||0)+((b?cl((b.y-H.y)*.55,-LEAN(vh*.17),LEAN(vh*.10)):0)-(cam.by||0))*q}
+ const tk=state==='talk'&&whoT,wd=vw>vh,tx=tk?(H.x+whoT.x)/2-vw*(wd?.25:.5):H.x-vw/2+cam.lx+(cam.bx||0),ty=tk?(H.y+whoT.y)/2-22-vh*(wd?.5:.19):H.y-vh/2-(ti?vh*.10:12)+cam.ly+(cam.by||0)+(touch&&!ti&&!wd?vh*(scene===1?.02:.07):0),k=1-Math.exp(-dt*(spd()?4:5.5));cam.x+=(hold(tx,maxX())-cam.x)*k;cam.y+=(hold(ty,maxY())-cam.y)*k;cam.pz*=Math.exp(-dt*13);cam.ca*=Math.exp(-dt*10);cam.ln=Math.max(0,cam.ln-dt*4.5);cam.inv-=dt;cam.ik-=dt;const low=state==='play'&&H.hp<ST.hp*.3&&H.hp>0?.30+.18*Math.sin(T*7):0;cam.hurt=Math.max(low,(cam.hurt||0)-dt*2.8);live(BLOT,b=>(b.t+=dt)<1.5);cam.rage=(cam.rage||0)+((H.rage>0?1:0)-(cam.rage||0))*Math.min(1,dt*5);
  SND.mode(scene===1?3:state!=='play'&&state!=='power'||H.st==='dead'?0:H.rage>0||LV&&G.floor===3&&G.boss?G.pl?5:2:G.pl?4:1)}
 // ---- draw
 let dkOn=0;const dark=()=>{const on=state!=='title'&&scene===2&&cur('blind')&&H.st!=='dead';if(on!==dkOn){dkOn=on;$('dark').hidden=!on}if(on){const x=(H.x-cam.x)/GFX.vw*100,y=(H.y-16-cam.y)/GFX.vh*100;$('dark').style.transform=`translate(${(x-50).toFixed(1)}%,${(y-50).toFixed(1)}%)`}};
-function draw(){dark();const c={x:cam.x,y:cam.y},K=OPT.shake,kt=T-cam.kt;if(K&&kt<.4){const q=cam.amp*Math.exp(-kt*11)*Math.cos(kt*38);c.x+=Math.cos(cam.ka)*q;c.y+=Math.sin(cam.ka)*q*.8}c.x=cl(c.x,0,maxX());c.y=cl(c.y,0,maxY());const vis=(x,y,m)=>x>c.x-m&&x<c.x+GFX.vw+m&&y>c.y-m&&y<c.y+GFX.vh+m*1.6;
+function draw(){dark();const c={x:cam.x,y:cam.y},K=OPT.shake,kt=T-cam.kt;if(K&&kt<.4){const q=cam.amp*Math.exp(-kt*11)*Math.cos(kt*38);c.x+=Math.cos(cam.ka)*q;c.y+=Math.sin(cam.ka)*q*.8}c.x=hold(c.x,maxX());c.y=hold(c.y,maxY());const vis=(x,y,m)=>x>c.x-m&&x<c.x+GFX.vw+m&&y>c.y-m&&y<c.y+GFX.vh+m*1.6;
  for(const p of PROPS)if(vis(p[1],p[2],200))GFX.spr(SPR[p[0]],p[1],p[2]);if(LV)for(const b of LV.br)if(vis(b.x,b.y,40)){if(!b.gone){GFX.spr(SPR['p_'+b.k],b.x,b.y);if(b.k==='powder'){GFX.light(b.x+2,b.y+4,24,46,.5,.24,.07);if(R()<.06)part(b.x+3,b.y,24,rr(-10,10),0,rr(14,34),.4,[1.6,.8,.2],.1,1,40)}}else if(b.k!=='powder')GFX.spr(SPR['p_'+b.k+'_x'],b.x,b.y-3)}if(LV&&LV.rg)BEOM.drawGrass(c);if(scene===1)drawInn(vis);if(LV)drawTemple(vis);
  const sw=H.rage>0?1:lv()/4,hv=dirOf(H.a);GFX.light(H.x+Math.cos(H.a)*16,H.y+10,30,124+sw*40,.34+sw*.12+(H.rage>0?.8:0),.60+sw*.45-(H.rage>0?.1:0),.62+sw*.38-(H.rage>0?.1:0));
  if(myShine()>1&&H.st!=='dead')GFX.light(H.x+Math.cos(H.a)*20,H.y+8,16,66,.10,.46,.38);
@@ -773,8 +777,10 @@ function shut(r){r.shut=1;DGN.doors(LV,r,1);ffT=0;SND.play('shut');shake(5);
  if(r.k==='exit'){const p=G.pl?DGN.nearest(LV,r.cx,r.y0+84):[r.cx,r.y0+62];lead(LD[0],p[0],p[1]);SND.play(G.pl?'howl':'roar');say(LD[1])}
  if(r.k==='boss'){const p=G.pl?DGN.nearest(LV,r.cx,r.y0+130):[r.cx,r.y0+118],e=lead(LD[0],p[0],p[1]);e.cool=2;G.zb=G.time;G.hb=0;SND.play(G.pl?'tiger':'roar');SND.play('bell');say(plc().boss,plc().line)}}
 const bossDown=()=>`${jo(plc().bs,'을','를')} ${hunt()?'잡았다':'베었다'}`;
+// where the soul waits with its gift: the middle of the yard, or the nearest place that can be walked up to from every side
+const giftAt=r=>{const free=(x,y)=>DGN.inside(r,x,y,30)&&DGN.ok(LV,x,y,14)&&LV.solid.every(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)>p[3]+42);const X=r.cx,Y=r.cy+20;if(free(X,Y))return[X,Y];for(let d=24;d<170;d+=12)for(let i=0;i<16;i++){const a=Math.PI/2+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/8,x=X+Math.cos(a)*d,y=Y+Math.sin(a)*d*KD;if(free(x,y))return[x,y]}return[X,Y]};
 function cleared(r){r.done=1;if(r.shut){DGN.doors(LV,r,0);ffT=0}gd=null;H.hp=Math.min(ST.hp,H.hp+ST.hp*.05);SND.play(r.k==='fight'?'ready':'bell');
- if(r.k==='lock'||r.k==='elite'){say('문이 열렸다');OB.push({x:r.cx,y:r.cy+20,t:0});}
+ if(r.k==='lock'||r.k==='elite'){say('문이 열렸다');const[x,y]=giftAt(r);OB.push({x,y,t:0});}
  if(r.k==='exit'||r.k==='boss'){passed();if(r.k==='boss'){G.won++;say(bossDown())}later(2.2,()=>{if(H.st==='dead'||state!=='play')return;for(const d of DR)d.g=2;later(.8,fork)})}}
 let gd=null,gdT=0,GF=null;
 function temple(dt){G.time+=dt;if((G.sv=(G.sv||0)+dt)>6){G.sv=0;store()}const L=LV;L.cur=null;for(const r of L.rooms){
@@ -950,7 +956,7 @@ let TP={k:null,t:0,d:0,x:0,y:0};function tips(dt){if(state!=='play'||!LV){return
 let near_=null,go_=null,whoT=null,smithSel=null,hamT=0,hamF=0;
 const fadeIn=()=>{const f=$('fade');f.className='';void f.offsetWidth;f.className='on'};
 function useScene(n){if(scene===n&&n!==2)return;scene=n;if(n===2){[PROPS,SOLID,FIRE]=[LV.props.filter(p=>p[0]),LV.solid,LV.fire];WW=LV.w;WH=LV.h;GFX.world(WW,WH,LV.map,LV.look)}else{LV=null;[PROPS,SOLID,FIRE]=n?[INN.props,[],INN.fire]:[YARD.props,YARD.solid,YARD.fire];WW=1100;WH=820;GFX.world(WW,WH)}GFX.scene(n);GFX.clearDecals();app.classList.toggle('temple',n===2)}
-const snap=()=>{cam.x=cl(H.x-GFX.vw/2,0,WW-GFX.vw);cam.y=cl(H.y-GFX.vh*.55,0,WH-GFX.vh);cam.lx=cam.ly=0};
+const snap=()=>{cam.x=hold(H.x-GFX.vw/2,WW-GFX.vw);cam.y=hold(H.y-GFX.vh*.55,WH-GFX.vh);cam.lx=cam.ly=0};
 // the horn's boars are drawn on the valley's sheet
 const boarArt=()=>{if(ST.u.has('horn')&&!BEOM.ready())BEOM.load().catch(()=>{})};
 function goInn(){SND.init();inRun=false;SAVE.now=null;reset();BLOT.length=0;useScene(1);H.x=550;H.y=556;H.a=-Math.PI/2;catIn();near_=go_=null;snap();$('toasts').textContent='';fadeIn();show('inn');innHud();boarArt();if(document.activeElement)document.activeElement.blur()}
@@ -1047,17 +1053,21 @@ $('i-menu').onclick=()=>{quiet();openMenu('gear','inn')};$('i-menu').prepend(pix
 const tapAt=p=>{const x=cam.x+p.x*GFX.k,y=cam.y+p.y*GFX.k;let b=44,n=null;for(const q of NPC){const d=Math.hypot(q.x-x,q.y-(q.z||0)-22-y);if(d<b){b=d;n=q}}if(n){const a=ang(n.x,n.y,H.x,H.y);go_={n,dx:0,dy:n.id==='pedd'||n.id==='reap'?50:24,t:0};if(dist(H.x,H.y,n.x,n.y)<(n.far||62)){go_=null;talk(n)}}else go_={x,y,t:0}};
 // ---- settings
 let zoom=1;const applyBtn=()=>{app.style.setProperty('--bs',[.86,1,1.16][OPT.btn]);app.classList.toggle('lefty',!!OPT.hand)};
+// How far away the eye is: art pixels along the short side of the screen. A monitor is large and near the face, so it stands well back, or the ground rushes by.
+const VIEW=[[.87,1,1.14],[.84,1,1.2]],eye=()=>{const up=lh>=lw,big=Math.min(lw,lh)>=600,h=up&&hunt()?1.22:1;return Math.round(touch?up?(big?300:232)*h:big?330:262:up?300*h:365)},far=()=>VIEW[touch?0:1][OPT[own('view')]];
+// the settings travel with the record, but a phone and a monitor each keep their own choice of view
+const own=k=>k==='view'&&!touch?'vpc':k;
 const setShake=v=>{OPT.shake=v;keep();paint()};
-const SEG={shake:['끔','약하게','보통'],hit:['끔','약하게','세게'],btn:['작게','보통','크게'],dmg:['끔','큰 것만','전부'],txt:['보통','크게','더 크게'],hand:['오른쪽','왼쪽']},SWT=['vib','loud'];
-const paint=()=>{for(const k in SEG)document.querySelectorAll(`#o-${k} button`).forEach((b,i)=>b.setAttribute('aria-pressed',OPT[k]===i));for(const k of SWT)$('o-'+k).setAttribute('aria-checked',OPT[k]?'true':'false');for(const k of['fx','mus']){$('o-'+k).value=OPT[k];$('o-'+k+'-v').textContent=OPT[k]?OPT[k]*10+'%':'끔'}SND.vol(OPT.fx/10,OPT.mus/10);applyBtn()};
-for(const k in SEG)SEG[k].forEach((n,i)=>{const b=mk('button','',n);b.onclick=()=>{OPT[k]=i;keep();paint();if(k==='txt')layout()};$('o-'+k).append(b)});
+const SEG={shake:['끔','약하게','보통'],hit:['끔','약하게','세게'],btn:['작게','보통','크게'],view:['가까이','보통','멀리'],dmg:['끔','큰 것만','전부'],txt:['보통','크게','더 크게'],hand:['오른쪽','왼쪽']},SWT=['vib','loud'];
+const paint=()=>{for(const k in SEG)document.querySelectorAll(`#o-${k} button`).forEach((b,i)=>b.setAttribute('aria-pressed',OPT[own(k)]===i));for(const k of SWT)$('o-'+k).setAttribute('aria-checked',OPT[k]?'true':'false');for(const k of['fx','mus']){$('o-'+k).value=OPT[k];$('o-'+k+'-v').textContent=OPT[k]?OPT[k]*10+'%':'끔'}SND.vol(OPT.fx/10,OPT.mus/10);applyBtn()};
+for(const k in SEG)SEG[k].forEach((n,i)=>{const b=mk('button','',n);b.onclick=()=>{OPT[own(k)]=i;keep();paint();if(k==='txt'||k==='view')layout()};$('o-'+k).append(b)});
 for(const k of SWT)$('o-'+k).onclick=()=>{OPT[k]=OPT[k]?0:1;keep();paint();if(k==='vib')buzz(40);if(k==='loud')SND.loud(OPT.loud)};
 for(const k of['fx','mus'])$('o-'+k).oninput=e=>{OPT[k]=+e.target.value;keep();paint()};
 $('o-test').onclick=()=>{SND.init();const m=$('o-msg');if(!OPT.fx&&!OPT.mus){m.textContent='효과음과 음악이 모두 꺼져 있어요.';return}SND.play('test');setTimeout(()=>{const run=SND.state()==='running';m.textContent=run?'북소리를 냈어요. 안 들리면 폰의 무음 모드와 음량을 확인해 주세요.':'브라우저가 소리를 막고 있어요. 한 번 더 눌러 주세요.'},450)};
-if(!(OPT.shake in SHK))OPT.shake=1;SND.loud(OPT.loud);paint();
+if(!(OPT.shake in SHK))OPT.shake=1;for(const k of['view','vpc'])if(!(OPT[k]in VIEW[0]))OPT[k]=1;SND.loud(OPT.loud);paint();
 // ---- screen: portrait, landscape, and a turned layout for phones whose rotation is locked
 let rot=false,lw=0,lh=0;const pt=e=>rot?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
-function layout(){const w=innerWidth,h=innerHeight;lw=rot?h:w;lh=rot?w:h;app.style.cssText=rot?`width:${lw}px;height:${lh}px;transform:translate(${w}px,0) rotate(90deg)`:`width:${lw}px;height:${lh}px`;const m=Math.min(lw,lh);app.style.setProperty('--u',cl(m/390,.82,touch?1.3:1.6).toFixed(3));zoom=(lw>lh&&lh>=500?cl(Math.min(lh/600,lw/1000),1,1.7):1)*(lh<500||lh<680&&lh>=lw?[1,1.06,1.12]:[1,1.1,1.2])[OPT.txt];app.style.setProperty('--z',zoom.toFixed(3));applyBtn();HOME.size(lw,lh,devicePixelRatio||1);if(state==='title')homeText();app.classList.toggle('wide',lw>lh);app.classList.toggle('short',lh<500);if(state==='pick')pickSize();app.classList.toggle('low',lh/zoom<(lh>=lw?680:640)&&lh>=500);app.style.setProperty('--rl',cl(Math.floor((lh/zoom-518)/62),2,6)*62+48+'px');$('turn').textContent=lw>lh?'세로로 보기':'가로로 보기';if(GFX){GFX.size(lw,lh,hunt()?1.16:1);cam.x=cl(H.x-GFX.vw/2,0,WW-GFX.vw);cam.y=cl(H.y-GFX.vh*.55,0,WH-GFX.vh)}}
+function layout(){const w=innerWidth,h=innerHeight;lw=rot?h:w;lh=rot?w:h;app.style.cssText=rot?`width:${lw}px;height:${lh}px;transform:translate(${w}px,0) rotate(90deg)`:`width:${lw}px;height:${lh}px`;const m=Math.min(lw,lh);app.style.setProperty('--u',cl(m/390,.82,touch?1.3:1.6).toFixed(3));zoom=(lw>lh&&lh>=500?cl(Math.min(lh/600,lw/1000),1,1.7):1)*(lh<500||lh<680&&lh>=lw?[1,1.06,1.12]:[1,1.1,1.2])[OPT.txt];app.style.setProperty('--z',zoom.toFixed(3));applyBtn();HOME.size(lw,lh,devicePixelRatio||1);if(state==='title')homeText();app.classList.toggle('wide',lw>lh);app.classList.toggle('short',lh<500);if(state==='pick')pickSize();app.classList.toggle('low',lh/zoom<(lh>=lw?680:640)&&lh>=500);app.style.setProperty('--rl',cl(Math.floor((lh/zoom-518)/62),2,6)*62+48+'px');$('turn').textContent=lw>lh?'세로로 보기':'가로로 보기';if(GFX){GFX.size(lw,lh,eye(),touch?0:.5,far());app.style.setProperty('--dk',(1/GFX.k).toFixed(4)+'px');cam.x=hold(H.x-GFX.vw/2,WW-GFX.vw);cam.y=hold(H.y-GFX.vh*.55,WH-GFX.vh)}}
 let ow=innerWidth>innerHeight;addEventListener('resize',()=>{if(codeOn==='in')return;const n=innerWidth>innerHeight;if(n!==ow){ow=n;rot=false}layout()});
 $('turn').onclick=()=>{rot=!rot;layout()};if(!touch)$('turn-w').hidden=true;
 // ---- who goes out
@@ -1073,7 +1083,7 @@ function drawPick(){const h=HEROES.find(x=>x.id===pkId),L=$('w-l'),busy=!!SAVE.n
  if(h.ok&&pkFrom!=='new'){const E=Object.values(heroEq(h.id)).filter(Boolean),n=Object.values(skills(heroEq(h.id))).reduce((a,b)=>a+b,0);B.append(mk('p','dim',E.length&&(SAVE.alt[h.id]||h.id===SAVE.hero)?`입은 장비 ${E.length}개, 기술 강화 합계 +${n}. 장비는 저마다 따로 입고, 봇짐과 엽전은 함께 써요.`:'처음 나설 때 입을 활과 옷을 가지고 있어요. 장비는 저마다 따로 입고, 봇짐과 엽전은 함께 써요.'))}
  if(!h.ok){const u=mk('ul');for(const q of h.sk){const l=mk('li');l.append(mk('strong','',q[1]+' '),hl(q[2]));u.append(l)}B.append(u)}
  const g=$('w-go');g.disabled=!h.ok||busy;g.textContent=!h.ok?'아직 준비 중':busy?'싸우던 판을 끝낸 뒤에':pkFrom==='new'?`${h.n}${(h.n.charCodeAt(h.n.length-1)-44032)%28?'으로':'로'} 시작한다`:h.id===SAVE.hero?`${h.n} 그대로`:`${h.n}${(h.n.charCodeAt(h.n.length-1)-44032)%28?'으로':'로'} 바꾼다`}
-async function pickHero(id){if(id===SAVE.hero&&WEAR.has(id))return true;try{await WEAR.load(id)}catch(e){note('그림을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요','bad');return false}setHero(id);who=hix();pickd=null;ST=wear();H.hp=ST.hp;WEAR.dress(SAVE.eq);kitUI();catIn();TP={k:null,t:0,d:0,x:0,y:0};$('tip').className='';layout();store();return true}
+async function pickHero(id){if(id===SAVE.hero&&WEAR.has(id))return true;try{await WEAR.load(id)}catch(e){note('그림을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요','bad');return false}setHero(id);who=hix();pickd=null;ST=wear();H.hp=ST.hp;WEAR.dress(SAVE.eq);kitUI();if(GFX&&lw)layout();catIn();TP={k:null,t:0,d:0,x:0,y:0};$('tip').className='';layout();store();return true}
 const pickOut=()=>{fadeIn();if(pkFrom==='gate'){H.x=550;H.y=640;depart()}else if(pkFrom==='new'){show('title')}else show('title')};
 $('w-x').onclick=()=>{SND.play('click');pickOut()};$('w-go').onclick=async()=>{if(pkBusy)return;pkBusy=true;const same=pkId===SAVE.hero;$('w-go').textContent='불러오는 중';const ok=await pickHero(pkId);pkBusy=false;if(state!=='pick')return;if(!ok)return drawPick();SND.play(pkId==='hunt'?'roar':'rage');if(pkFrom==='new')goInn();else{pickOut();if(!same)note(`이제 ${jo(HEROES[hix()].n,'이','가')} 나서요`,'good')}};
 // ---- keep the browser out of the way: no text selection, magnifier, callout or zoom; only .sc areas scroll
@@ -1099,7 +1109,10 @@ addEventListener('keyup',e=>{key[e.code]=0;if(e.code==='KeyJ')inp.atk=false;mv()
 const quiet=()=>{for(const k in key)key[k]=0;inp.atk=false;inp.x=inp.y=0;sid=null;stick.className='';nub.style.transform=''};addEventListener('blur',quiet);
 let awayT=0,lt=performance.now();document.addEventListener('visibilitychange',()=>{if(document.hidden){awayT=Date.now();if(state==='play')pause();else SND.pause();if(inRun)store();SYNC.flush()}else{SND.wake();lt=performance.now();if(Date.now()-awayT>20000&&(state==='title'||state==='inn'))SYNC.check()}});addEventListener('pagehide',()=>{if(inRun)store();SYNC.flush()});
 const held=()=>state==='fork'||state==='power'||state==='menu'&&from==='run';
-let slowT=0;const loop=n=>{const raw=(n-lt)/1000;lt=n;if(raw>0&&raw<1&&!held()){fps+=(1/raw-fps)*.05;if(state==='play'&&LV&&LV.rg&&!GFX.thin){slowT=fps<46?slowT+raw:Math.max(0,slowT-raw*2);if(slowT>3)GFX.thin=1}}if(!window.__hold){const dt=cl(raw,0,.034);if(state==='pick')PICK.draw(dt);else if(atHome())HOME.draw(dt);else{if(!held())step(dt);draw();hud(dt)}SND.tick();if(state==='menu')set('fps','text',`요괴 ${E.length}마리, 초당 ${Math.round(fps)}장`)}requestAnimationFrame(loop)};
-window.GAME={ready:false,BEOM,gain,get who(){return SAVE.hero},pickHero,openPick,catSwap,call,get CT(){return CT},get AR(){return AR},get TR(){return TR},get LG(){return LG},get RK(){return RK},get PK(){return PK},get RG(){return RG},get AL(){return AL},smash,NAMED,namedAt,DEEDS,passed,CU,nextLap,get hs(){return hs},hurt,hitHero,odd,setShake,step,draw,hud,begin,arena,goFloor,offer,takePower,useScene,get LV(){return LV},get EP(){return EP},get HZ(){return HZ},get FP(){return FP},get OB(){return OB},inp,want,spawn,layout,pause,fork,openMenu,goInn,talk,tapAt,NPC,get near(){return near_},get scene(){return scene},drop,ST:()=>ST,reST,DR,ZN,get H(){return H},get E(){return E},get G(){return G},get cam(){return cam},get S(){return S},set dens(v){dens=v},get state(){return state},get size(){return[lw,lh,rot]},get n(){return[P.length,S.length,AF.length,SO.length,BLOT.length,DU.length]}};
+// One bad frame must not end the game. It is noted in the record and the next one goes on; only when nothing has worked for a second and a half does the game stop, and say so.
+let ill=0;const oops=(e,quiet)=>{const m=String(e&&e.message||e).slice(0,120)+' @ '+((String(e&&e.stack||'').match(/[\w-]+\.js[^\s):]*:\d+:\d+/g)||[]).slice(0,3).join(' < ').replace(/\?[^:]*/g,'')),L=SAVE.oops=(SAVE.oops||[]).filter(o=>o.v===VER),o=L.find(o=>o.m===m);if(o){o.n++;o.t=Date.now()}else{L.unshift({m,v:VER,t:Date.now(),n:1});L.length=Math.min(L.length,6);console.warn(e);try{store()}catch(_){}}if(!quiet&&++ill===90){SND.pause();HALT('ill',m)}};
+addEventListener('error',e=>{if(e.error&&/\/(game|gear|gfx|dungeon|inn|wear|sound|save|deeds|title|pick|notes)\.js/.test(e.filename||''))oops(e.error,1)});
+let slowT=0;const loop=n=>{if(ill>89)return;requestAnimationFrame(loop);const raw=(n-lt)/1000;lt=n;try{if(raw>0&&raw<1&&!held()){fps+=(1/raw-fps)*.05;if(state==='play'&&LV&&LV.rg&&!GFX.thin){slowT=fps<46?slowT+raw:Math.max(0,slowT-raw*2);if(slowT>3)GFX.thin=1}}if(!window.__hold){const dt=cl(raw,0,.034);if(state==='pick')PICK.draw(dt);else if(atHome())HOME.draw(dt);else{if(!held())step(dt);draw();hud(dt)}SND.tick();if(state==='menu')set('fps','text',`요괴 ${E.length}마리, 초당 ${Math.round(fps)}장`);ill=0}}catch(e){oops(e)}};
+window.GAME={ready:false,BEOM,gain,get who(){return SAVE.hero},pickHero,openPick,catSwap,call,get CT(){return CT},get AR(){return AR},get TR(){return TR},get LG(){return LG},get RK(){return RK},get PK(){return PK},get RG(){return RG},get AL(){return AL},smash,giftAt,FOE,oops,NAMED,namedAt,DEEDS,passed,CU,nextLap,get hs(){return hs},hurt,hitHero,odd,setShake,step,draw,hud,begin,arena,goFloor,offer,takePower,useScene,get LV(){return LV},get EP(){return EP},get HZ(){return HZ},get FP(){return FP},get OB(){return OB},inp,want,spawn,layout,pause,fork,openMenu,goInn,talk,tapAt,NPC,get near(){return near_},get scene(){return scene},drop,ST:()=>ST,reST,DR,ZN,get H(){return H},get E(){return E},get G(){return G},get cam(){return cam},get S(){return S},set dens(v){dens=v},get state(){return state},get size(){return[lw,lh,rot]},get n(){return[P.length,S.length,AF.length,SO.length,BLOT.length,DU.length]}};
 (async()=>{if(!GFX)return HALT('gl');GFX.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='play')pause();if(inRun)store();SND.pause();HALT('lost')});try{await Promise.all([...Object.entries(ART).map(([k,v])=>GFX.load(k,v)),HOME.load(),WEAR.load(SAVE.hero)]);WEAR.dress(SAVE.eq);kitUI();GAME.ready=true;layout();HOME.ready();show('title');HALT_OFF();SYNC.change();requestAnimationFrame(loop)}catch(e){HALT('net');console.error(e)}})();
 }
