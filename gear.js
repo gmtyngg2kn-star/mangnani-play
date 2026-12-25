@@ -71,7 +71,7 @@ const CATS={
  tw:{n:'백호',b:'앞을 막아선다. 요괴가 백호에게 먼저 덤비고, 날아오는 것도 쳐 낸다.',d:'묵직하게 내려앉아 크게 밀치고 1.2초 굳게 한다.',p:'바깥을 돌고, 끝에 울어서 더 오래 굳게 한다.'},
  tl:{n:'표범',b:'빠르다. 체력이 적은 요괴부터 쫓아가 문다.',d:'요괴 4마리를 이어서 문다.',p:'바깥을 돌고, 끝에 가장 약한 셋을 문다.'},
  tc:{n:'창귀',b:'등불로 요괴를 꾀어 한곳에 모은다. 무는 힘은 없다.',d:'떼 한가운데에 나타나 둘레의 요괴를 끌어당기고 불로 태운다.',p:'가운데에 서서 불러, 더 멀리 있는 요괴까지 끌려온다.'}};
-const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',nf0:-1,rid:'',re:0,brk:{},pl:0,lord:0,vs:0,nf1:-1,nj:0,rn:{},tl:{},oops:[]}),SAVE=BLANK();
+const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',nf0:-1,rid:'',re:0,brk:{},pl:0,lord:0,vs:0,nf1:-1,nj:0,rn:{},tl:{},oops:[],eng:null}),SAVE=BLANK();
 // what a hero has on when he is first chosen
 const starter=(h,nx=()=>SAVE.next++)=>h==='hunt'?{bw:{id:nx(),s:'bw',i:19,n:'빛바랜 목궁',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:6,n:'해진 베저고리',r:0,lv:0,st:{hp:8}},ht:{id:nx(),s:'ht',i:5,n:'낡은 전립',r:0,lv:0,st:{crit:2}}}:{sw:{id:nx(),s:'sw',i:1,n:'이 빠진 참수도',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:7,n:'빛바랜 철릭',r:0,lv:0,st:{hp:8}}};
 // each hero keeps his own five pieces; the bag, the coins and the deeds are shared
@@ -90,6 +90,19 @@ const scar=(o,k)=>{const B=SAVE.brk;B[o.id]=[k,Date.now()];const L=Object.keys(B
 function forgeOnce(o,x=Math.random()*100){const q=forgeOdds(o);if(x<q.ok){o.up=(o.up||0)+1;return'ok'}x-=q.ok;if(x<q.stay)return'stay';if(q.crack){o.ck=1;scar(o,1);return'crack'}scar(o,2);return'gone'}
 // the same relic, melted down to close a crack: the least worked one in the bag
 const twinOf=o=>SAVE.bag.filter(b=>b!==o&&b.u&&b.u===o.u).sort((a,b)=>(a.up||0)-(b.up||0)||(b.ck||0)-(a.ck||0)||a.id-b.id);
+// ---- 새기기: one skill line is cut anew. On a relic it is the second one, or the empty place for it, and the skill that is its own stays; on a fine thing the only one.
+// It costs a fine thing, melted down, and coins. One time in five the letters go one deeper, up to CUTMAX, and depth once won is never lost.
+const CUTMAX=2,CUTDEEP=.2,canCut=o=>!!o&&o.r>1,ownSk=o=>o.u?UNIQ[o.u].k:'',lineOf=o=>Object.keys(o.sk||{}).find(k=>k!==ownSk(o)&&o.sk[k]>0)||'';
+const cutPool=o=>SKP[o.s].filter(k=>k!==ownSk(o)&&k!==lineOf(o)),cutCost=o=>(o.r===3?200:100)+(o.r===3?40:20)*(o.lv||0);
+// what can be melted for it: fine things in the bag, the cheapest first and those worked on last
+const meltOf=o=>SAVE.bag.filter(b=>b!==o&&b.r===2).sort((a,b)=>(a.up||0)-(b.up||0)||worth(a)-worth(b)||a.id-b.id);
+// The outcome belongs to the thing and to how often it has been cut, so taking back an older record brings up the very same letters.
+const dice=(...a)=>{let h=2166136261;for(const c of a.join('|'))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;h=Math.imul(h,2246822519);h^=h>>>13;h=Math.imul(h,3266489917);return((h^h>>>16)>>>0)/4294967296};
+function cutOnce(o){const P=cutPool(o),n=o.en||0,w=lineOf(o),d=Math.max(1,w?o.sk[w]:0),k=P[dice(SAVE.rid,o.id,n,'k')*P.length|0],deep=d<CUTMAX&&dice(SAVE.rid,o.id,n,'d')<CUTDEEP?1:0;o.en=n+1;return{id:o.id,k,v:d+deep,deep}}
+// The new letters wait in SAVE.eng until he says which to keep, so closing the game in between loses nothing.
+const thingOf=id=>[...allWorn(),...SAVE.bag,...SAVE.run].find(o=>o.id===id)||null;
+const withLine=(o,k,v)=>{const sk={...o.sk},w=lineOf(o);if(w)delete sk[w];sk[k]=v;return{...o,sk}};
+function cutTake(yes){const e=SAVE.eng,o=e&&thingOf(e.id);SAVE.eng=null;if(o&&yes)o.sk=withLine(o,e.k,e.v).sk;return o}
 const tierOf=o=>!o||!o.u?0:(o.up||0)>=15?3:(o.up||0)>=10?2:1;
 const worth=o=>Math.round([3,9,30,120][o.r]*(1+(o.lv||0)*.25)*(1+.2*(o.up||0))*(1+.12*Object.values(o.sk||{}).reduce((a,b)=>a+b,0)));
 const sv=(o,k,u=o.up||0)=>o.st[k]?Math.max(o.st[k]+u,Math.round(o.st[k]*(1+.14*u))):0,nameOf=o=>o.up?`${o.n} +${o.up}`:o.n,forgeCost=o=>Math.round((8+[3,9,30,120][o.r]*(1+(o.lv||0)*.2))*(.8+.55*(o.up||0)));
