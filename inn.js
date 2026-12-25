@@ -12,9 +12,9 @@ const NPC=[
  {id:'tell',n:'이야기꾼',spr:'n_tell',x:622,y:419,z:10,d:6,fix:1,say:['어서 오시오. 마침 다음 대목이 생각난 참이오.','이야기는 공짜요. 다만 들은 값은 언젠가 치르게 된다오.','한 판 다녀올 때마다 한 토막씩, 그게 내 셈법이오.']},
  {id:'reap',n:'저승사자',spr:'n_reap',x:735,y:519,d:6,far:82,fix:1,say:['…또 살아서 왔군. 장부가 안 맞아.','네가 흘린 것은 전부 내 쪽으로 온다. 물건도, 넋도.','만 명을 보냈으면서 너는 왜 안 오지.','술이 달다. 산 자들의 것은 대체로 그렇다.']}];
 const MEALS={guk:['장국밥','최대 체력 +35',20],jeon:['녹두전','공격력 +12%',30],su:['수정과','이동 속도 +10%, 기술 대기 시간 -8%',30],mak:['막걸리','살기 획득 +45%. 대신 받는 피해 +10%',25]};
-// What the pedlar carries: five things, no plain ones, and the first is always fine. He asks so many times what he would pay for it himself.
-const GOODS=5,ASK=[0,6,10,14],stocked=()=>!!SAVE.stock&&SAVE.stock.length>0&&SAVE.stock.every(w=>w.q),
- stockUp=()=>Array.from({length:GOODS},(_,i)=>{const o=rollItem(Math.max(0,SAVE.depth-1),1.5,i?Math.random()<.025?3:undefined:2,1);return{o,p:worth(o)*ASK[o.r],q:1}});
+// What the pedlar carries: five things, no plain ones, and the first is always fine. He asks so many times what he would pay for it himself, and a tenth more for every step the thing is above the first.
+const GOODS=5,ASK=[0,8,14,16],askOf=o=>Math.round(worth(o)*ASK[o.r]*(1+.1*(o.lv||0))),stocked=()=>!!SAVE.stock&&SAVE.stock.length>0&&SAVE.stock.every(w=>w.q),
+ stockUp=()=>Array.from({length:GOODS},(_,i)=>{const o=rollItem(Math.max(0,SAVE.depth-1),1.5,i?Math.random()<.025?3:undefined:2,1);return{o,p:askOf(o),q:1}});
 const TALES=[
  ['사라진 별운검','별운검이라고 아시오? 임금 곁에서 칼을 차고 밤을 새우는 무사라오. 그중 하나가 하룻밤 사이에 망나니가 되었소. 죄목은 아무도 모르오. 그런데 칼은 뺏지 않았다 하니, 그게 더 이상하지 않소?'],
  ['붉은 장부','형장에 붉은 장부가 하나 있었소. 목을 벨 사람의 이름이 적히는데, 먹이 마르기도 전에 다음 이름이 올라왔다 하오. 도둑도 있고 역적도 있고, 우물물을 흘린 종도 있었소.'],

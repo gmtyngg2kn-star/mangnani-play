@@ -19,18 +19,20 @@ const KIT={mang:{
  roll:{n:'뒤로 뛰기',d:0,a:'+1마다 대기 시간 6% 감소',m:['뛴 뒤 2초 동안 피해가 30% 늘어난다','뛰면서 뿌리는 화살이 9개로 는다']},
  rage:{n:'산군',d:.06,a:'+1마다 0.6초 더 길게, 범 떼의 피해 6%',m:['쓰는 순간 체력을 절반 채운다','산군 중에 요괴를 잡을 때마다 0.1초씩 길어진다. 최대 5초']},
  soul:{n:'범의 혼',d:.15,a:'+1마다 데리고 다니는 범의 피해 15%',m:['범이 30% 더 자주 덤빈다','범이 한 번에 더 넓게 할퀸다']}}};
+// one step means something else when 작두 무당 is in the skill, for on her blades he cannot be hurt anyway
+const mile=(K,k,i)=>k==='spin'&&i&&K===KIT.mang&&SAVE.nk.spin==='shaman'?'끝난 뒤에도 1초 동안 다치지 않는다':K[k].m[i];
 let SKO=KIT.mang; // the skills of whoever is being played
 const WS={mang:'sw',hunt:'bw'},isHunt=()=>SAVE.hero==='hunt',slots=(h=SAVE.hero)=>[WS[h],'ht','cl','nr','ch'];
 // weapons and relics belong to one hero; everything else is for anyone
 const owner=o=>o.u?UNIQ[o.u].h||'mang':o.s==='sw'?'mang':o.s==='bw'?'hunt':'',canWear=(o,h=SAVE.hero)=>!owner(o)||owner(o)===h;
 // Souls: each skill can hold one soul of someone the 망나니 beheaded, and the soul changes what the skill does.
 const NK={
- clown:{k:'spin',n:'광대의 넋',t:'칼 그림자가 손을 떠나 3.5초 동안 요괴를 쫓아다니며 돈다. 그동안 마음대로 움직이고 벨 수 있다.'},
- shaman:{k:'spin',n:'무당의 넋',t:'도는 동안 넓은 곳의 요괴를 빨아들이고, 끝에 훨씬 크고 세게 벤다. 대신 도는 동안 느리다.'},
- killer:{k:'dash',n:'자객의 넋',t:'가까운 요괴 5마리 사이를 번쩍이며 옮겨 다니며 벤다. 덩치에게는 여러 번 꽂힌다.'},
- general:{k:'dash',n:'장수의 넋',t:'길게 밀고 나가며 앞의 요괴를 몰고 가서, 끝에서 한꺼번에 내리찍는다.'},
- rebel:{k:'pull',n:'역적의 넋',t:'끌어모으는 대신 5초 동안 홀려서 요괴끼리 싸우게 한다. 덩치는 홀리지 않는다.'},
- thief:{k:'pull',n:'화적의 넋',t:'끌어모으는 대신 화적 3명이 튀어나와 6초 동안 함께 싸운다.'}};
+ clown:{k:'spin',n:'광대의 넋',t:'칼 그림자가 손을 떠나 3초 동안 요괴를 쫓아다니며 돈다. 그동안 마음대로 움직이고 벨 수 있다.'},
+ shaman:{k:'spin',n:'무당의 넋',t:'작두 위에서 도는 동안 다치지 않는다. 넓은 곳의 요괴를 빨아들이고, 끝에 훨씬 크고 세게 벤다.'},
+ killer:{k:'dash',n:'자객의 넋',t:'가까운 요괴 5마리 사이를 번쩍이며 옮겨 다닌다. 옮길 때마다 자객이 나타나 곁의 요괴까지 함께 벤다.'},
+ general:{k:'dash',n:'장수의 넋',t:'길게 밀고 나가며 앞의 요괴를 몰고 간다. 끝에서 장수가 내리찍고, 둘레의 떼가 발밑에 모인 채 굳는다.'},
+ rebel:{k:'pull',n:'역적의 넋',t:'끌어모으는 대신 6초 동안 홀려서 요괴끼리 싸우게 한다. 홀린 요괴가 죽으면 원한이 터지며 곁으로 옮는다.'},
+ thief:{k:'pull',n:'화적의 넋',t:'끌어모으는 대신 화적 3명이 뛰어내려 둘레를 치고, 6초 동안 함께 싸운다.'}};
 const SKP={sw:['atk','dash','spin','rage'],bw:['atk','dash','spin','rage'],ht:['pull','rage','soul','roll'],cl:['roll','spin','rage','atk'],nr:['dash','atk','soul','pull'],ch:['pull','soul','spin','dash','roll']},SKMAX=10;
 // points one thing gives; forging it all the way adds one more
 const skv=(o,k,u=o&&o.up||0)=>o&&o.sk&&o.sk[k]?o.sk[k]+(u>=5?1:0):0;
@@ -71,7 +73,13 @@ const CATS={
  tw:{n:'백호',b:'앞을 막아선다. 요괴가 백호에게 먼저 덤비고, 날아오는 것도 쳐 낸다.',d:'묵직하게 내려앉아 크게 밀치고 1.2초 굳게 한다.',p:'바깥을 돌고, 끝에 울어서 더 오래 굳게 한다.'},
  tl:{n:'표범',b:'빠르다. 체력이 적은 요괴부터 쫓아가 문다.',d:'요괴 4마리를 이어서 문다.',p:'바깥을 돌고, 끝에 가장 약한 셋을 문다.'},
  tc:{n:'창귀',b:'등불로 요괴를 꾀어 한곳에 모은다. 무는 힘은 없다.',d:'떼 한가운데에 나타나 둘레의 요괴를 끌어당기고 불로 태운다.',p:'가운데에 서서 불러, 더 멀리 있는 요괴까지 끌려온다.'}};
-const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',nf0:-1,rid:'',re:0,brk:{},pl:0,lord:0,vs:0,nf1:-1,nj:0,rn:{},tl:{},oops:[],eng:null}),SAVE=BLANK();
+// 넋: the named beasts of 범골. One that he has taken a hundred times answers his whistle. He keeps one in mind; it comes when he uses a skill, does its part and goes, and stays by him while 산군 lasts
+const BST={
+ sn:{n:'구미호',nk:'gumiho',b:'여우불을 켜고 떼를 태우는 짐승.',d:'떼 한가운데에 내려앉아 불을 터뜨리고, 여우불 9개를 날린다.',p:'끝에 모인 떼를 태우고 여우불 9개를 날린다.',r:'하늘에서 여우불이 비처럼 쏟아진다. 곁에서는 꼬리불 9개가 찰 때마다 날려 보낸다.'},
+ sp:{n:'금돼지',nk:'goldpig',b:'떼를 뚫고 달리는 짐승. 받혀 죽은 요괴는 가끔 엽전을 흘린다.',d:'부른 자리를 뚫고 지나갔다가, 돌아서서 한 번 더 들이받는다.',p:'땅속으로 왔다가, 끝에 모인 떼 한가운데에서 솟구친다.',r:'금돼지 떼가 범 떼와 함께 달린다. 곁에서는 떼를 골라 들이받는다.'},
+ sj:{n:'장산범',nk:'jangsan',b:'사라졌다가 가장 센 요괴를 덮치는 짐승. 큰 적에게 훨씬 아프다.',d:'목소리로 떼를 멈칫하게 하고, 5마리를 번갈아 덮친다.',p:'눈빛만 돌다가, 끝에 가장 센 6마리를 사방에서 덮친다.',r:'어둠이 내리고, 사방에서 번갈아 덮친다. 곁에서는 가장 센 요괴의 등 뒤를 노린다.'}},
+ hasBst=k=>!!BST[k]&&ownSoul(BST[k].nk),beastsOwned=()=>Object.keys(BST).filter(hasBst).length;
+const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],bd:'mag',eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',hb:'',nb:'',nf0:-1,rid:'',re:0,brk:{},pl:0,lord:0,vs:0,nf1:-1,nj:0,rn:{},tl:{},oops:[],eng:null}),SAVE=BLANK();
 // what a hero has on when he is first chosen
 const starter=(h,nx=()=>SAVE.next++)=>h==='hunt'?{bw:{id:nx(),s:'bw',i:19,n:'빛바랜 목궁',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:6,n:'해진 베저고리',r:0,lv:0,st:{hp:8}},ht:{id:nx(),s:'ht',i:5,n:'낡은 전립',r:0,lv:0,st:{crit:2}}}:{sw:{id:nx(),s:'sw',i:1,n:'이 빠진 참수도',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:7,n:'빛바랜 철릭',r:0,lv:0,st:{hp:8}}};
 // each hero keeps his own five pieces; the bag, the coins and the deeds are shared
@@ -83,6 +91,8 @@ const SACKS=6,bagMax=(k=SAVE.sack||0)=>48+8*Math.min(SACKS,k),met=()=>Object.key
 // Fine things stop at +10, relics at +15. A relic grows stronger at +10 and again at +15.
 const upMax=o=>o.r===3?15:10,UPP={8:90,9:80,10:70,11:60,12:50,13:40,14:30,15:20},UPC={11:25,12:30,13:35,14:40,15:45};
 // out of 100: it works, nothing happens, it cracks, it breaks
+// what the smith asks, by grade: a relic costs him twenty times the iron of a good blade
+const FEE=[3,12,48,240];
 function forgeOdds(o){const t=(o.up||0)+1,ok=UPP[t]||100,f=100-ok,bad=o.ck?Math.round(f/2):Math.round(f*(UPC[t]||0)/100);return{ok,stay:f-bad,crack:o.ck?0:bad,gone:o.ck?bad:0}}
 // one blow; what comes of it is settled here, before anything is shown
 // What happened to a thing at the smith: 1 cracked, 2 gone, 3 whole again. Kept by number, so that taking back an older record cannot undo it.
@@ -105,13 +115,13 @@ const withLine=(o,k,v)=>{const sk={...o.sk},w=lineOf(o);if(w)delete sk[w];sk[k]=
 function cutTake(yes){const e=SAVE.eng,o=e&&thingOf(e.id);SAVE.eng=null;if(o&&yes)o.sk=withLine(o,e.k,e.v).sk;return o}
 const tierOf=o=>!o||!o.u?0:(o.up||0)>=15?3:(o.up||0)>=10?2:1;
 const worth=o=>Math.round([3,9,30,120][o.r]*(1+(o.lv||0)*.25)*(1+.2*(o.up||0))*(1+.12*Object.values(o.sk||{}).reduce((a,b)=>a+b,0)));
-const sv=(o,k,u=o.up||0)=>o.st[k]?Math.max(o.st[k]+u,Math.round(o.st[k]*(1+.14*u))):0,nameOf=o=>o.up?`${o.n} +${o.up}`:o.n,forgeCost=o=>Math.round((8+[3,9,30,120][o.r]*(1+(o.lv||0)*.2))*(.8+.55*(o.up||0)));
+const sv=(o,k,u=o.up||0)=>o.st[k]?Math.max(o.st[k]+u,Math.round(o.st[k]*(1+.14*u))):0,nameOf=o=>o.up?`${o.n} +${o.up}`:o.n,forgeCost=o=>Math.round((8+FEE[o.r]*(1+(o.lv||0)*.2))*(.8+.55*(o.up||0)));
 const jo=(w,a,b)=>w+((w.charCodeAt(w.length-1)-44032)%28?a:b);
 const pickOf=a=>a[Math.random()*a.length|0];
-// Chances out of 100 on an ordinary drop: 74.3 plain, 22 good, 3.5 fine, 0.2 relic. luck multiplies the last two, and so does going deeper.
+// Chances out of 100 on an ordinary drop: 75.4 plain, 22 good, 2.5 fine, 0.14 relic. luck multiplies the last two, and so does going deeper.
 // There is no safety net for relics: they come by chance alone. One not owned yet comes before a second of the same,
 // and a cracked one counts as not owned until there is another to mend it with.
-const odds=(depth=0,luck=1)=>{const k=luck*(1+.15*depth),w=[Math.max(20,74.3-depth*4),22,3.5*k,.2*k],t=w.reduce((a,b)=>a+b);return w.map(v=>v/t)};
+const odds=(depth=0,luck=1)=>{const k=luck*(1+.15*depth),w=[Math.max(20,75.36-depth*4),22,2.5*k,.14*k],t=w.reduce((a,b)=>a+b);return w.map(v=>v/t)};
 // pl: where it is found; the pedlar gives none, and has everything
 function rollItem(depth=0,luck=1,force,least=0,pl){let x=Math.random(),r;const w=odds(depth,luck);for(r=0;r<3&&x>w[r];r++)x-=w[r];r=Math.max(r,least);if(force!==undefined)r=force;
  const o={id:SAVE.next++,r,lv:depth,st:{}};let s,base;if(r===3){const ks=Object.keys(UNIQ).filter(k=>(UNIQ[k].h||'mang')===SAVE.hero&&(!UNIQ[k].pl||pl===1||pl===undefined&&SAVE.lord>0)),all=[...SAVE.bag,...SAVE.run,...allWorn()],own=new Set(all.filter(e=>!(e.ck&&all.filter(b=>b.u===e.u).length<2)).map(e=>e.u)),fresh=ks.filter(k=>!own.has(k));const near=pl===1&&Math.random()<.6?fresh.filter(k=>UNIQ[k].pl):[];o.u=pickOf(near.length?near:fresh.length?fresh:ks);s=UNIQ[o.u].s;o.i=UNIQ[o.u].i;o.n=UNIQ[o.u].n}else{s=pickOf(slots());base=pickOf(BASE[s]);o.i=base[0];o.n=pickOf((s==='bw'?PREB:PRE)[r])+' '+base[1]}
@@ -126,6 +136,8 @@ function wear(eq=SAVE.eq){const t={atk:0,crit:0,hp:0,spd:0,soul:0,cd:0,leech:0},
 // back at the tavern everything is his own
 const home_=()=>{for(const o of[...allWorn(),...SAVE.bag,...SAVE.lost])if(o)delete o.f};
 const trim=()=>{let n=0;SAVE.bag.sort((a,b)=>b.r-a.r||(b.up||0)-(a.up||0)||b.id-a.id);while(SAVE.bag.length>bagMax()){SAVE.coin+=worth(SAVE.bag.pop());n++}return n};
+// ---- the bird that goes with the hunter
+const BIRD={mag:{n:'까치',b:'체력이 절반 아래로 떨어지면 감을 물어 온다. 먹으면 체력이 10% 차고, 30초에 한 번이다.'},hwk:{n:'매',b:'8초마다 작은 요괴 하나를 채어 올려 떼 위에 떨어뜨린다. 둘레의 요괴가 잠깐 멈칫한다.'}};
 // ---- characters and their skills. 망나니 and 범사냥꾼 can be played; the rest are plans.
 const HEROES=[
  {id:'mang',n:'망나니',spr:'h_idle',ok:1,b:'임금 곁을 지키던 별운검이었다. 만 명이 넘는 목을 벤 뒤, 칼에 붙은 원혼들이 그를 따라다닌다.',p:'떼 한가운데로 파고들어 쓸어버리는 근접',sk:[

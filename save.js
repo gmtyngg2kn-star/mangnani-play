@@ -8,7 +8,7 @@ const newId=()=>Math.random().toString(36).slice(2,10); // every game begun has 
 function adopt(d,t){for(const k in SAVE)delete SAVE[k];Object.assign(SAVE,BLANK(),JSON.parse(JSON.stringify(d||{})));delete SAVE.t;saveT=t||0;
  // runs by hero were not counted before v0.20: the last thirty tell
  if(!Object.keys(SAVE.rn).length&&SAVE.runs){const h=SAVE.hist.filter(x=>x&&x.h==='hunt').length;SAVE.rn={mang:Math.max(0,SAVE.runs-h),hunt:h}}
- if(!d||!d.eq)SAVE.rid=newId();if(!KIT[SAVE.hero])SAVE.hero='mang';SKO=KIT[SAVE.hero];SAVE.cats=[...new Set(SAVE.cats.filter(c=>CATS[c])),'t','tw'].filter((c,i,L)=>L.indexOf(c)===i).slice(0,2);for(const k in SAVE.nk)if(!NK[SAVE.nk[k]]||NK[SAVE.nk[k]].k!==k||!ownSoul(SAVE.nk[k]))delete SAVE.nk[k];
+ if(!d||!d.eq)SAVE.rid=newId();if(!KIT[SAVE.hero])SAVE.hero='mang';SKO=KIT[SAVE.hero];SAVE.cats=[...new Set(SAVE.cats.filter(c=>CATS[c])),'t','tw'].filter((c,i,L)=>L.indexOf(c)===i).slice(0,2);if(!BIRD[SAVE.bd])SAVE.bd='mag';if(!hasBst(SAVE.nb))SAVE.nb='';if(!Object.values(BST).some(x=>x.nk===SAVE.hb))SAVE.hb='';for(const k in SAVE.nk)if(!NK[SAVE.nk[k]]||NK[SAVE.nk[k]].k!==k||!ownSoul(SAVE.nk[k]))delete SAVE.nk[k];
  const all=()=>[...allWorn(),...SAVE.bag,...SAVE.run,...SAVE.lost,...(SAVE.stock||[]).map(w=>w.o)].filter(Boolean);
  for(const o of all()){if(o.n)o.n=o.n.replace(/^금 간 /,'빛바랜 ');if(o.up>upMax(o))o.up=upMax(o)} // 'cracked' is a state of its own now, not a name
  if(!SAVE.now){SAVE.bag.push(...SAVE.run);SAVE.run=[];home_();trim()}else for(const o of SAVE.run)o.f=1;
@@ -28,7 +28,8 @@ const SYNC=(()=>{
  let ref=null,box=null,dirty=false,busy=false,tm=0,last=0,base=0;
  const set=s=>{me.st=s;me.change()},body=()=>JSON.parse(JSON.stringify({v:1,t:saveT,save:SAVE,opt:me.opt()})),wait=ms=>new Promise(r=>setTimeout(r,ms)),limit=(p,ms)=>Promise.race([p,wait(ms).then(()=>{throw new Error('timeout')})]);
  const plan=ms=>{if(!tm)tm=setTimeout(()=>{tm=0;push()},ms)};
- async function push(){if(!ref||busy||!dirty||me.found)return;busy=true;dirty=false;last=Date.now();const b=body();try{await limit(ref.set(b),15000);me.at=Date.now();same(b.t);set('ok')}catch(e){dirty=true;set('bad')}busy=false;if(dirty)plan(me.st==='bad'?8000:1500)}
+ // the device keeps the very same letters: both copies carry one time, so they must not differ by a coin
+ async function push(){if(!ref||busy||!dirty||me.found)return;busy=true;dirty=false;last=Date.now();const b=body();writeLocal();try{await limit(ref.set(b),15000);me.at=Date.now();same(b.t);set('ok')}catch(e){dirty=true;set('bad')}busy=false;if(dirty)plan(me.st==='bad'?8000:1500)}
  // changes are gathered: at most one write every few seconds, and at once when the page is put away
  function mark(){dirty=true;if(ref)plan(Math.max(1200,5000-(Date.now()-last)))}
  function flush(){if(dirty){clearTimeout(tm);tm=0;push()}}

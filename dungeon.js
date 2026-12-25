@@ -20,6 +20,8 @@ function plan(f,R,M=MAIN,S=SIDE){const main=M[f],side=S[f],pick=a=>a[R()*a.lengt
   if(!ok)continue;const i0=Math.min(...rooms.map(r=>r.i)),i1=Math.max(...rooms.map(r=>r.i)),j0=Math.min(...rooms.map(r=>r.j)),j1=Math.max(...rooms.map(r=>r.j));if(i1===i0)continue;for(const r of rooms){r.i-=i0;r.j-=j0}
   return{rooms,links,cols:i1-i0+1,rows:j1-j0+1}}
  throw Error('no plan')}
+// a tree is taller than the way behind it is deep: below a way north it stands far enough down for its crown to leave the mouth open
+const lower=(r,n,x,y)=>/pine|tree/.test(n)?r.doors.reduce((v,d)=>d.sd==='N'&&Math.abs(d.x-x)<80?Math.max(v,d.y+192):v,y):y;
 function makeFloor(f,seed,pl=0){return pl?makeValley(f,seed):makeTemple(f,seed)}
 const blank=(f,seed,pl,look)=>({f,seed,pl,props:[],solid:[],fire:[],hard:[],lanes:[],look});
 function lay(L,R,rr,M,S){const f=L.f;let P;
@@ -50,14 +52,16 @@ function clutter(L,R){const B=L.br=[],rr=(a,b)=>a+R()*(b-a),far=(x,y,m)=>!B.some
   fits=(r,x,y,g=19)=>x>r.x0+16&&x<r.x1-16&&y>r.y0+14&&y<r.y1-14&&ok(L,x,y,15)&&!r.cuts.some(q=>x>q[0]-12&&x<q[2]+12&&y>q[1]-10&&y<q[3]+10)&&!r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<d.hw+42)&&!L.solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+17)&&(!r.sx||Math.hypot(r.sx-x,(r.sy-y)/KD)>78)&&far(x,y,g);
   for(const r of L.rooms){const n={start:1,fight:4,lock:3,elite:3,exit:2,shrine:1,chest:2,boss:3}[r.k]||0;
    for(let i=0;i<n;i++)for(let t=0;t<24;t++){const e=R()*4|0,u=rr(.08,.92),x=e<2?r.x0+u*(r.x1-r.x0):e===2?r.x0+30:r.x1-30,y=e===0?r.y0+26:e===1?r.y1-24:r.y0+u*(r.y1-r.y0);if(!fits(r,x,y,90))continue;const main=pickK(R),m=2+R()*4|0;B.push({k:main,x,y});for(let q=0,c=1;q<18&&c<m;q++){const a=rr(0,6.28),d=rr(23,46),X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d*KD;if(fits(r,X,Y)){B.push({k:R()<.68?main:pickK(R),x:X,y:Y});c++}}break}
-   if(/fight|lock|elite|exit/.test(r.k))for(let i=0,m=1+(R()<.5?1:0);i<m;i++)for(let t=0;t<20;t++){const x=rr(r.x0+70,r.x1-70),y=rr(r.y0+60,r.y1-50);if(fits(r,x,y,120)){B.push({k:'powder',x,y});break}}}}
+   if(/fight|lock|elite|exit/.test(r.k))for(let i=0,m=1+(R()<.5?1:0);i<m;i++)for(let t=0;t<20;t++){const x=rr(r.x0+70,r.x1-70),y=rr(r.y0+60,r.y1-50);if(fits(r,x,y,120)&&roomy(L,x,y)){B.push({k:'powder',x,y});break}}}}
+// a jar cannot be pushed over, so there is room to walk round it
+const roomy=(L,x,y)=>ok(L,x,y,38)&&!L.solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+40);
 const pickK=R=>{const x=R();return x<.42?'pot':x<.72?'crate':'straw'};
 // buildings, lamps, trees
 function dress(L,R,rr,W){const{props,solid,fire,rooms,w,h}=L,pick=a=>a[R()*a.length|0];
  const put=(n,x,y,r=0)=>{const p=[n,x,y,r];props.push(p);if(r)solid.push(p);return p};
  const clear=(r,x,y,m=92)=>!r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<m+d.hw*.4)&&!r.cuts.some(q=>x>q[0]-26&&x<q[2]+26&&y>q[1]-16&&y<q[3]+26);
  const lamp=(r,x,y)=>{if(clear(r,x,y,60)){put('p_lantern',x,y,11);fire.push([x,y,34,150,1.5])}},braz=(r,x,y)=>{if(clear(r,x,y,60)){put('p_brazier',x,y,10);fire.push([x,y,20,165,1.8])}};
- const thing=(r,n,x,y,q)=>{if(clear(r,x,y)){put(n,x,y,q);return 1}return 0};
+ const thing=(r,n,x,y,q)=>{y=lower(r,n,x,y);if(clear(r,x,y)){put(n,x,y,q);return 1}return 0};
  const hall=r=>{const y=r.y0-50;put('p_hall',r.cx,y);r.hall=[r.cx-176,r.cx+176];fire.push([r.cx-80,r.y0-18,22,120,.8,1],[r.cx+80,r.y0-18,22,120,.8,1])};
  // set pieces: what each yard is known by
  const SET={
@@ -113,7 +117,7 @@ function makeValley(f,seed){const R=rng(seed^0x3a17),rr=(a,b)=>a+R()*(b-a),L=bla
 function dressValley(L,R,rr,W,fb,way){const{props,solid,fire,rooms,w,h,gw,gh,f}=L,pick=a=>a[R()*a.length|0];
  const put=(n,x,y,r=0)=>{const p=[n,x,y,r];props.push(p);if(r)solid.push(p);return p};
  const clear=(r,x,y,m=92)=>ok(L,x,y,18)&&!r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<m+d.hw*.4)&&!solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+34);
- const thing=(r,n,x,y,q,m)=>{if(clear(r,x,y,m)){put(n,x,y,q);return 1}return 0},torch=(r,x,y)=>{if(clear(r,x,y,60)){put('p_torch',x,y,9);fire.push([x,y,34,168,1.9])}};
+ const thing=(r,n,x,y,q,m)=>{y=lower(r,n,x,y);if(clear(r,x,y,m)){put(n,x,y,q);return 1}return 0},torch=(r,x,y)=>{if(clear(r,x,y,60)){put('p_torch',x,y,9);fire.push([x,y,34,168,1.9])}};
  const at_=(r,a,b)=>[r.cx+a*r.hw,r.cy+b*r.hh];
  const SET={
   open:r=>{thing(r,pick(['p_rock1','p_redpine']),...at_(r,rr(-.3,.3),rr(-.3,.1)),20);torch(r,...at_(r,-.62,-.44));torch(r,...at_(r,.62,.40))},
@@ -137,16 +141,19 @@ function dressValley(L,R,rr,W,fb,way){const{props,solid,fire,rooms,w,h,gw,gh,f}=
  for(const l of L.lanes)if(l.ver&&l.main){const x=(l.q[0]+l.q[2])/2,y=(l.q[1]+l.q[3])/2;if(!l.b.hall||l.b.k!=='exit')put('p_pass',x,y)}
  // crags along the far edge, whatever its shape; side edges get steep rock, and trees that lean over it
  const wl=[],free_=(x,y,a,b)=>!wl.some(p=>Math.abs(p[0]-x)<a&&Math.abs(p[1]-y)<b),HL=rooms.filter(r=>r.hall);
- for(let i=2;i<gw;i+=3)for(let j=1;j<gh;j++)if(W(i,j)&&!W(i,j-1)){const x=i*C+rr(-6,6),y=j*C-17;if(HL.some(r=>Math.abs(r.top-j*C)<70&&x>r.hall[0]-18&&x<r.hall[1]+18)||!free_(x,y,58,30))continue;wl.push([x,y]);if(R()<.11){put('p_rock1',x-14,y+4);put('p_redpine',x+16,y-16)}else put(R()<.5?'p_cliff0':'p_cliff1',x,y)}
+ // a crag is broader than the lane beside it: none may stand where it would paint over a way that leads on. HW: half of how wide each is drawn
+ const HW={p_cliff0:64,p_cliff1:64,p_rock1:29,p_rock0:25,p_trunk:62,p_jang:18,p_redpine:52},shuts=(n,x,y)=>L.lanes.some(l=>l.ver&&Math.abs(x-(l.q[0]+l.q[2])/2)<HW[n]+46&&y>l.q[1]-150&&y<l.q[3]+96),
+  crag=(x,y,N)=>{const n=N.find(n=>!shuts(n,x,y));if(n)put(n,x,y);return n};
+ for(let i=2;i<gw;i+=3)for(let j=1;j<gh;j++)if(W(i,j)&&!W(i,j-1)){const x=i*C+rr(-6,6),y=j*C-17;if(HL.some(r=>Math.abs(r.top-j*C)<70&&x>r.hall[0]-18&&x<r.hall[1]+18)||!free_(x,y,58,30))continue;const pine=R()<.11,one=R()<.5?'p_cliff0':'p_cliff1';if(pine&&!shuts('p_redpine',x+16,y-16)&&!shuts('p_rock1',x-14,y+4)){wl.push([x,y]);put('p_rock1',x-14,y+4);put('p_redpine',x+16,y-16)}else if(crag(x,y,[one,'p_rock1','p_rock0']))wl.push([x,y])}
  for(const sd of[-1,1])for(let j=2;j<gh;j+=3)for(let i=1;i<gw-1;i++)if(W(i,j)&&!W(i+sd,j)){const x=(i+(sd>0?1:0))*C+sd*17,y=j*C+rr(-5,5);if(!free_(x,y,34,42))continue;wl.push([x,y]);const q=R();put(q<.62?'p_cliffv':q<.84?'p_rock1':'p_rock0',x,y)}
- for(let i=3;i<gw;i+=5)for(let j=1;j<gh-1;j++)if(W(i,j)&&!W(i,j+1)){const x=i*C+rr(-14,14),y=(j+1)*C+15;if(!free_(x,y,86,40)||R()<.3)continue;wl.push([x,y]);const q=R();put(q<.42?'p_rock0':q<.74?'p_trunk':'p_jang',x,y)}
+ for(let i=3;i<gw;i+=5)for(let j=1;j<gh-1;j++)if(W(i,j)&&!W(i,j+1)){const x=i*C+rr(-14,14),y=(j+1)*C+15;if(!free_(x,y,86,40)||R()<.3)continue;const q=R();if(crag(x,y,[q<.42?'p_rock0':q<.74?'p_trunk':'p_jang','p_rock0']))wl.push([x,y])}
  const near=(x,y,ax,up,dn)=>{for(let v=-up;v<=dn;v+=C*2)for(let u=-ax;u<=ax;u+=C*2)if(W((x+u)/C|0,(y+v)/C|0))return 1;return 0};
  for(let y=60;y<h+40;y+=62)for(let x=-10;x<w+40;x+=86){const a=x+rr(-32,32),b=y+rr(-22,22);if(near(a,b,58,124,40))continue;if(R()<.86){const q=R();put(q<.42?'p_redpine':q<.62?'p_tree2':q<.76?'p_tree1':q<.86?'p_tree0':'p_rock1',a,b)}}}
 // heaps left by the hunters who went in, along the edges, and a jar or two of their powder
 function strew(L,R){const B=L.br=[],rr=(a,b)=>a+R()*(b-a),edge=(x,y)=>!ok(L,x,y,44),fits=(r,x,y,g=19)=>ok(L,x,y,15)&&!r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<d.hw+46)&&!L.solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+17)&&(!r.sx||Math.hypot(r.sx-x,(r.sy-y)/KD)>78)&&!B.some(b=>Math.hypot(b.x-x,(b.y-y)/KD)<g),kind=()=>{const x=R();return x<.52?'straw':x<.84?'crate':'pot'};
  for(const r of L.rooms){const n={start:1,fight:3,lock:3,elite:2,exit:2,shrine:1,chest:2,boss:3}[r.k]+(r.set==='camp'?2:0)||0;
   for(let i=0;i<n;i++)for(let t=0;t<60;t++){const x=rr(r.x0+20,r.x1-20),y=rr(r.y0+16,r.y1-16);if(!fits(r,x,y,90)||!edge(x,y)&&r.set!=='camp')continue;const main=kind(),m=2+R()*3|0;B.push({k:main,x,y});for(let q=0,c=1;q<18&&c<m;q++){const a=rr(0,6.28),d=rr(23,46),X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d*KD;if(fits(r,X,Y)){B.push({k:R()<.68?main:kind(),x:X,y:Y});c++}}break}
-  if(/fight|lock|elite|exit/.test(r.k)&&(r.set==='camp'||R()<.6))for(let t=0;t<20;t++){const x=rr(r.x0+80,r.x1-80),y=rr(r.y0+70,r.y1-60);if(fits(r,x,y,120)){B.push({k:'powder',x,y});break}}}}
+  if(/fight|lock|elite|exit/.test(r.k)&&(r.set==='camp'||R()<.6))for(let t=0;t<20;t++){const x=rr(r.x0+80,r.x1-80),y=rr(r.y0+70,r.y1-60);if(fits(r,x,y,120)&&roomy(L,x,y)){B.push({k:'powder',x,y});break}}}}
 // silver grass: in drifts, thicker along the edges, never on the trodden way. rg finds the clumps near a spot
 const RC=32,rk=(x,y)=>(y/RC|0)*512+(x/RC|0);
 function grass(L,R,rr,fb,way){const A=L.reeds=[],{gw,f}=L,put=(x,y,o)=>{const q=R();A.push({x,y,k:q<.5?0:q<.86?1:2,c:0,b:0,d:R()<.5?-1:1,o})};
@@ -172,8 +179,10 @@ function paint(L,R,open,way){const{gw,gh,rooms,lanes}=L,n=gw*gh,G=new Float32Arr
 // ---- moving about
 const at=(L,x,y)=>x>=0&&y>=0&&x<L.w&&y<L.h&&L.wk[(y/C|0)*L.gw+(x/C|0)];
 const ok=(L,x,y,r)=>at(L,x-r,y)&&at(L,x+r,y)&&at(L,x,y-r*KD)&&at(L,x,y+r*KD);
-// carry o from (x,y) to where it now stands, sliding along edges
-function slide(L,o,x,y,r){const dx=o.x-x,dy=o.y-y,n=Math.min(48,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/6));if(!n)return 0;if(!ok(L,x,y,r)){if(ok(L,o.x,o.y,r))return 0;const p=nearest(L,x,y);o.x+=(p[0]-o.x)*.25;o.y+=(p[1]-o.y)*.25;return 1}let hit=0;for(let i=0;i<n;i++){if(ok(L,x+dx/n,y,r))x+=dx/n;else hit=1;if(ok(L,x,y+dy/n,r))y+=dy/n;else hit=1}o.x=x;o.y=y;return hit}
+// how broad one may be who stands here
+const fit=(L,x,y)=>{for(const r of[12,6,4,2])if(ok(L,x,y,r))return r>6?11:r;return 0};
+// carry o from (x,y) to where it now stands, sliding along edges. Whoever was put down in a spot too tight for him draws himself in until he is out of it
+function slide(L,o,x,y,r){const dx=o.x-x,dy=o.y-y,n=Math.min(48,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/6));if(!n)return 0;if(!ok(L,x,y,r)){if(ok(L,o.x,o.y,r))return 0;while(r>2&&!ok(L,x,y,r))r-=2;if(!ok(L,x,y,r)){const p=nearest(L,x,y);o.x+=(p[0]-o.x)*.25;o.y+=(p[1]-o.y)*.25;return 1}}let hit=0;for(let i=0;i<n;i++){if(ok(L,x+dx/n,y,r))x+=dx/n;else hit=1;if(ok(L,x,y+dy/n,r))y+=dy/n;else hit=1}o.x=x;o.y=y;return hit}
 function nearest(L,x,y){const a=x/FC|0,b=y/FC|0;let m=1e9,q=[L.rooms[0].cx,L.rooms[0].cy];for(let r=0;r<9;r++){for(let j=b-r;j<=b+r;j++)for(let i=a-r;i<=a+r;i++){if(i<0||j<0||i>=L.fw||j>=L.fh||Math.max(Math.abs(i-a),Math.abs(j-b))!==r||!L.free[j*L.fw+i])continue;const u=(i+.5)*FC,v=(j+.5)*FC,d=Math.hypot(u-x,v-y);if(d<m){m=d;q=[u,v]}}if(m<1e9)break}return q}
 const see=(L,x,y,u,v)=>{const n=Math.ceil(Math.hypot(u-x,v-y)/9);for(let i=1;i<n;i++)if(!at(L,x+(u-x)*i/n,y+(v-y)*i/n))return false;return true};
 // steps to (x,y) from everywhere
@@ -187,7 +196,7 @@ function doors(L,r,shut){const{gw,wk}=L;if(shut){r.bar=[];for(const d of r.doors
 const inside=(r,x,y,m=0)=>x>r.x0+m&&x<r.x1-m&&y>r.y0+m*KD&&y<r.y1-m*KD;
 // a free spot in a yard, not too close to (x,y)
 function spot(L,r,x,y,m=120){for(let q=0;q<60;q++){const a=r.x0+24+Math.random()*(r.x1-r.x0-48),b=r.y0+18+Math.random()*(r.y1-r.y0-34);if(!L.free[(b/FC|0)*L.fw+(a/FC|0)]||!ok(L,a,b,14))continue;if(Math.hypot(a-x,(b-y)/KD)<m*(1-q/70))continue;return[a,b]}return nearest(L,r.cx,r.cy)}
-return{makeFloor,refresh,at,ok,slide,see,flow,step,doors,inside,spot,nearest,eachReed,hidden,bared}})();
+return{makeFloor,refresh,at,ok,fit,slide,see,flow,step,doors,inside,spot,nearest,eachReed,hidden,bared}})();
 // ---- powers that last for one run only: name, what each level does, small picture
 const POW={
  wind:['칼바람',l=>`3번째 베기가 앞으로 날아가 벤다. 피해 ${20+l*14}`,'M3 12h15a5 5 0 1 0-5-5M3 18h22a4 4 0 1 1-4 5M3 24h9'],

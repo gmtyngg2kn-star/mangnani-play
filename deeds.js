@@ -1,4 +1,4 @@
-// Deeds: some 130 of them, and what the game counts for them. Everything is kept in SAVE.st (figures) and SAVE.ach (day it was done).
+// Deeds: some 140 of them, and what the game counts for them. Everything is kept in SAVE.st (figures) and SAVE.ach (day it was done).
 // A soul is late-game: it is owned after its named foe has been beaten this many times.
 const SOUL_NEED=100,ownSoul=q=>(SAVE.named[q]||0)>=SOUL_NEED,soulsOwned=()=>Object.keys(NK).filter(ownSoul).length;
 const tally=(k,n=1)=>{SAVE.st[k]=(SAVE.st[k]||0)+n;DEEDS.soon()},topped=(k,v)=>{if(v>(SAVE.st[k]||0)){SAVE.st[k]=v;DEEDS.soon()}};
@@ -25,6 +25,8 @@ const DEEDS=(()=>{
  [0,'r2','한을 다 풀다','살풀이 한 번에 요괴 120마리를 벤다',s('rk'),120,120],
  [0,'t_1','덫 놓는 솜씨','범사냥꾼의 덫을 200번 던진다',s('snare'),200,40],
  [0,'t_2','덫에 걸린 산','달려들던 큰 적을 덫으로 10번 넘어뜨린다',s('felled'),10,120],
+ [0,'t_3','까치밥','까치가 물어 온 감을 30번 먹는다',s('gam'),30,60],
+ [0,'t_4','보라매','매가 요괴 300마리를 채어 올린다',s('hawk'),300,100],
  [0,'x1','염주 끊기','날아오는 염주와 소리 고리를 2,000개 베어 없앤다',s('cut'),2000,80],
  [0,'o1','세 가지 독','날랜, 단단한, 터지는 요괴를 하나씩 벤다',()=>['fast','hard','boom'].filter(k=>SAVE.st['o_'+k]).length,3,40],
  [0,'o2','독을 다루는 법','독 오른 요괴 200마리를 벤다',()=>['fast','hard','boom'].reduce((a,k)=>a+(SAVE.st['o_'+k]||0),0),200,120],
@@ -41,6 +43,9 @@ const DEEDS=(()=>{
  [1,'m4','장수의 넋','목 잘린 장수를 100번 베어 넋을 얻는다',nm('general'),SOUL_NEED,300],
  [1,'m5','역적의 넋','역적을 100번 베어 넋을 얻는다',nm('rebel'),SOUL_NEED,300],
  [1,'m6','무당의 넋','작두 무당을 100번 베어 넋을 얻는다',nm('shaman'),SOUL_NEED,300],
+ [1,'m7','구미호의 넋','구미호를 100번 잡아 넋을 얻는다',nm('gumiho'),SOUL_NEED,300],
+ [1,'m8','금돼지의 넋','금돼지를 100번 잡아 넋을 얻는다',nm('goldpig'),SOUL_NEED,300],
+ [1,'m9','장산범의 넋','장산범을 100번 잡아 넋을 얻는다',nm('jangsan'),SOUL_NEED,300],
  [1,'n7','아홉 꼬리가 꺼지다','구미호를 벤다',nm('gumiho'),1,80],
  [1,'n8','도둑맞은 것을 되찾다','금돼지를 벤다',nm('goldpig'),1,80],
  [1,'n9','아무도 부르지 않았다','장산범을 벤다',nm('jangsan'),1,80],
@@ -48,8 +53,10 @@ const DEEDS=(()=>{
  [1,'a1','여섯 이름','폐사찰의 이름난 적 여섯을 모두 한 번씩 벤다',()=>Object.keys(NK).filter(q=>SAVE.named[q]).length,6,150],
  [1,'a2','이름을 지우는 자','이름난 적을 모두 합쳐 30번 벤다',named,30,60],
  [1,'a3','명부를 채우는 자','이름난 적을 모두 합쳐 300번 벤다',named,300,200],
- [1,'b1','칼에 깃든 첫 넋','넋을 하나 얻는다',soulsOwned,1,100],
- [1,'b2','여섯 넋의 주인','넋 여섯을 모두 얻는다',soulsOwned,6,500],
+ [1,'b1','칼에 깃든 첫 넋','망나니의 넋을 하나 얻는다',soulsOwned,1,100],
+ [1,'b2','여섯 넋의 주인','망나니의 넋 여섯을 모두 얻는다',soulsOwned,6,500],
+ [1,'b3','휘파람에 답한 것','범사냥꾼의 넋을 하나 얻는다',beastsOwned,1,100],
+ [1,'b4','골짜기를 거느린 자','범사냥꾼의 넋 셋을 모두 얻는다',beastsOwned,3,400],
  [1,'e1','이름값을 못 하네','3바퀴째부터 만나는 이름난 적을 안 다치고 벤다',s('nclean'),1,100],
  [1,'e2','통성명은 생략','3바퀴째부터 만나는 이름난 적을 10초 안에 벤다',s('nfast'),1,100],
  [1,'e3','진짜 실력','어려움에서 이름난 적을 10번 벤다',s('nhard'),10,120],
@@ -96,6 +103,7 @@ const DEEDS=(()=>{
  [3,'g3','신물 넷','서로 다른 신물 4가지를 찾는다',()=>SAVE.found.length,4,120],
  [3,'g4','신물 여덟','서로 다른 신물 8가지를 찾는다',()=>SAVE.found.length,8,300],
  [3,'g5','봇짐이 무겁다','장비 100개를 줍는다',s('got'),100,40],
+ [3,'g8','물어다 준 것','까치나 매가 떨어진 장비를 50번 주워 온다',s('fetch'),50,60],
  [3,'g6','보부상도 놀랄 짐','장비 1,000개를 줍는다',s('got'),1000,120],
  [3,'g7','눈이 높아졌다','명품 50개를 얻는다',s('fine'),50,150],
  [3,'v1','의관을 갖추다','다섯 칸을 모두 채워 입는다',worn(()=>1),5,20],
