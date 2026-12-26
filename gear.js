@@ -66,7 +66,12 @@ const UNIQ={
  orb:{pl:1,s:'ch',i:28,n:'여우구슬',t:'베기가 맞을 때마다 여우불이 모인다. 9번째에 여우불 9개가 저마다 요괴를 찾아 날아간다.',p:['9번 대신 6번마다 날아간다.','여우불이 닿은 자리가 터져 옆 요괴까지 태운다.'],k:'atk'},
  tusk:{pl:1,s:'nr',i:29,n:'금돼지 엄니',t:'목치기로 지나간 길의 요괴를 모두 끝자리로 밀고 가 한꺼번에 내리찍는다.',p:['내리찍는 자리가 1.5배로 넓어진다.','밀고 간 요괴 하나마다 피해가 8% 늘어난다. 2배까지.'],k:'dash'},
  fur:{h:'hunt',pl:1,s:'ch',i:30,n:'장산범의 흰 털',t:'화살이 요괴를 맞히면 가까운 다른 요괴에게 한 번 더 튄다.',p:['2번 더 튄다.','튈 때마다 피해가 25%씩 세진다.'],k:'atk'},
- horn:{h:'hunt',pl:1,s:'nr',i:31,n:'멧돼지 뿔피리',t:'뒤로 뛰기를 쓰면 멧돼지 혼 3마리가 앞으로 내달리며 들이받는다.',p:['멧돼지 혼이 5마리로 는다.','들이받힌 요괴가 1.5초 굳는다.'],k:'roll'}};
+ horn:{h:'hunt',pl:1,s:'nr',i:31,n:'멧돼지 뿔피리',t:'뒤로 뛰기를 쓰면 멧돼지 혼 3마리가 앞으로 내달리며 들이받는다.',p:['멧돼지 혼이 5마리로 는다.','들이받힌 요괴가 1.5초 굳는다.'],k:'roll'},
+ // on the old execution ground only
+ hats:{pl:2,s:'ht',i:32,n:'주인 잃은 갓',t:'함께 베는 원혼이 25번 벨 때마다, 갓 쓴 혼 6명이 한 줄로 앞을 쓸고 지나간다.',p:['25번 대신 16번마다 지나간다.','한 줄이 뒤따라 더 지나간다.'],k:'soul'},
+ bottle:{pl:2,s:'nr',i:33,n:'새 망나니의 술병',t:'칼춤이 끝날 때 혼불을 뿜어 둘레를 태운다. 땅은 3초 더 탄다.',p:['칼춤을 추는 동안 지나간 자리도 탄다.','불에 타 죽은 요괴가 불을 옆으로 옮긴다.'],k:'spin'},
+ chain:{h:'hunt',pl:2,s:'ht',i:34,n:'추노꾼의 패랭이',t:'몰이로 모은 요괴를 한 줄로 4초 동안 묶는다. 묶인 하나가 죽을 때마다 나머지도 다친다.',p:['나머지가 다치는 피해가 1.6배가 된다.','큰 요괴도 함께 묶인다.'],k:'pull'},
+ bowl:{h:'hunt',pl:2,s:'ch',i:35,n:'사약 그릇',t:'덫이 닫힌 자리에 사약이 4초 동안 고여, 밟은 요괴를 녹인다.',p:['더 넓게, 6초 동안 고인다.','사약에 죽은 요괴도 그 자리에 사약을 남긴다.'],k:'spin'}};
 // who walks with the hunter. He takes two; every one of them answers his skills in its own way.
 const CATS={
  t:{n:'산범',b:'둘레의 요괴를 세게 문다.',d:'떼 한가운데를 할퀸다. 체력이 60%보다 적은 요괴에게 훨씬 아프다.',p:'바깥을 돌며 몰아넣는다.'},
@@ -79,7 +84,7 @@ const BST={
  sp:{n:'금돼지',nk:'goldpig',b:'떼를 뚫고 달리는 짐승. 받혀 죽은 요괴는 가끔 엽전을 흘린다.',d:'부른 자리를 뚫고 지나갔다가, 돌아서서 한 번 더 들이받는다.',p:'땅속으로 왔다가, 끝에 모인 떼 한가운데에서 솟구친다.',r:'금돼지 떼가 범 떼와 함께 달린다. 곁에서는 떼를 골라 들이받는다.'},
  sj:{n:'장산범',nk:'jangsan',b:'사라졌다가 가장 센 요괴를 덮치는 짐승. 큰 적에게 훨씬 아프다.',d:'목소리로 떼를 멈칫하게 하고, 5마리를 번갈아 덮친다.',p:'눈빛만 돌다가, 끝에 가장 센 6마리를 사방에서 덮친다.',r:'어둠이 내리고, 사방에서 번갈아 덮친다. 곁에서는 가장 센 요괴의 등 뒤를 노린다.'}},
  hasBst=k=>!!BST[k]&&ownSoul(BST[k].nk),beastsOwned=()=>Object.keys(BST).filter(hasBst).length;
-const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],bd:'mag',eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',hb:'',nb:'',nf0:-1,rid:'',re:0,brk:{},pl:0,lord:0,vs:0,nf1:-1,nj:0,rn:{},tl:{},oops:[],eng:null}),SAVE=BLANK();
+const BLANK=()=>({hero:'mang',alt:{},cats:['t','tw'],bd:'mag',eq:{},bag:[],run:[],coin:0,depth:0,seen:0,next:1,runs:0,sack:0,meal:null,ate:0,lost:[],stock:null,tale:1,told:0,hist:[],found:[],tut:[],sum:0,abbot:0,now:null,nk:{},named:{},st:{},ach:{},hunt:'',hb:'',nb:'',nf0:-1,rid:'',re:0,brk:{},pl:0,lord:0,vs:0,nf1:-1,nj:0,form:0,nf2:-1,nx:0,rn:{},tl:{},oops:[],eng:null}),SAVE=BLANK();
 // what a hero has on when he is first chosen
 const starter=(h,nx=()=>SAVE.next++)=>h==='hunt'?{bw:{id:nx(),s:'bw',i:19,n:'빛바랜 목궁',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:6,n:'해진 베저고리',r:0,lv:0,st:{hp:8}},ht:{id:nx(),s:'ht',i:5,n:'낡은 전립',r:0,lv:0,st:{crit:2}}}:{sw:{id:nx(),s:'sw',i:1,n:'이 빠진 참수도',r:0,lv:0,st:{atk:4}},cl:{id:nx(),s:'cl',i:7,n:'빛바랜 철릭',r:0,lv:0,st:{hp:8}}};
 // each hero keeps his own five pieces; the bag, the coins and the deeds are shared
@@ -124,7 +129,7 @@ const pickOf=a=>a[Math.random()*a.length|0];
 const odds=(depth=0,luck=1)=>{const k=luck*(1+.15*depth),w=[Math.max(20,75.36-depth*4),22,2.5*k,.14*k],t=w.reduce((a,b)=>a+b);return w.map(v=>v/t)};
 // pl: where it is found; the pedlar gives none, and has everything
 function rollItem(depth=0,luck=1,force,least=0,pl){let x=Math.random(),r;const w=odds(depth,luck);for(r=0;r<3&&x>w[r];r++)x-=w[r];r=Math.max(r,least);if(force!==undefined)r=force;
- const o={id:SAVE.next++,r,lv:depth,st:{}};let s,base;if(r===3){const ks=Object.keys(UNIQ).filter(k=>(UNIQ[k].h||'mang')===SAVE.hero&&(!UNIQ[k].pl||pl===1||pl===undefined&&SAVE.lord>0)),all=[...SAVE.bag,...SAVE.run,...allWorn()],own=new Set(all.filter(e=>!(e.ck&&all.filter(b=>b.u===e.u).length<2)).map(e=>e.u)),fresh=ks.filter(k=>!own.has(k));const near=pl===1&&Math.random()<.6?fresh.filter(k=>UNIQ[k].pl):[];o.u=pickOf(near.length?near:fresh.length?fresh:ks);s=UNIQ[o.u].s;o.i=UNIQ[o.u].i;o.n=UNIQ[o.u].n}else{s=pickOf(slots());base=pickOf(BASE[s]);o.i=base[0];o.n=pickOf((s==='bw'?PREB:PRE)[r])+' '+base[1]}
+ const o={id:SAVE.next++,r,lv:depth,st:{}};let s,base;if(r===3){const ks=Object.keys(UNIQ).filter(k=>(UNIQ[k].h||'mang')===SAVE.hero&&(!UNIQ[k].pl||(pl===undefined?SAVE[['','lord','form'][UNIQ[k].pl]]>0:UNIQ[k].pl<=pl))),all=[...SAVE.bag,...SAVE.run,...allWorn()],own=new Set(all.filter(e=>!(e.ck&&all.filter(b=>b.u===e.u).length<2)).map(e=>e.u)),fresh=ks.filter(k=>!own.has(k));const near=pl&&Math.random()<.6?fresh.filter(k=>UNIQ[k].pl===pl):[];o.u=pickOf(near.length?near:fresh.length?fresh:ks);s=UNIQ[o.u].s;o.i=UNIQ[o.u].i;o.n=UNIQ[o.u].n}else{s=pickOf(slots());base=pickOf(BASE[s]);o.i=base[0];o.n=pickOf((s==='bw'?PREB:PRE)[r])+' '+base[1]}
  o.s=s;const pool=[...POOL[s]].sort(()=>Math.random()-.5),n=[1,2,3,2][r],m=[1,1.5,2.1,2.4][r]*(1+depth*.18);for(const k of pool.slice(0,n)){const[a,b]=STAT[k][2];o.st[k]=Math.max(1,Math.round((a+Math.random()*(b-a))*m*(k==='leech'?.7:1)))}
  return points(o,depth)}
 // skill points by grade; a relic always strengthens the skill it changes

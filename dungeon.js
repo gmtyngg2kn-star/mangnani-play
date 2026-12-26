@@ -1,4 +1,4 @@
-// The ruined temple, and the valley of tigers behind it. Every area is drawn anew: big yards on a grid, joined by lanes, nothing to load in between.
+// The ruined temple, the valley of tigers behind it, and the old execution ground by the river. Every area is drawn anew: big yards on a grid, joined by lanes, nothing to load in between.
 // makeFloor(f, seed, place) returns pure data (where one can walk, what stands where), so it can be tested without drawing.
 const DGN=(()=>{
 const CW=740,CH=570,MX=150,MT=240,MB=190,KD=.62,C=MC,FC=24;
@@ -22,7 +22,7 @@ function plan(f,R,M=MAIN,S=SIDE){const main=M[f],side=S[f],pick=a=>a[R()*a.lengt
  throw Error('no plan')}
 // a tree is taller than the way behind it is deep: below a way north it stands far enough down for its crown to leave the mouth open
 const lower=(r,n,x,y)=>/pine|tree/.test(n)?r.doors.reduce((v,d)=>d.sd==='N'&&Math.abs(d.x-x)<80?Math.max(v,d.y+192):v,y):y;
-function makeFloor(f,seed,pl=0){return pl?makeValley(f,seed):makeTemple(f,seed)}
+function makeFloor(f,seed,pl=0){return pl>1?makeForm(f,seed):pl?makeValley(f,seed):makeTemple(f,seed)}
 const blank=(f,seed,pl,look)=>({f,seed,pl,props:[],solid:[],fire:[],hard:[],lanes:[],look});
 function lay(L,R,rr,M,S){const f=L.f;let P;
  if(f<3)P=plan(f,R,M,S);else{const a={k:'start',i:0,j:1,main:0,doors:[]},b={k:'boss',i:0,j:0,main:1,doors:[]};P={rooms:[a,b],links:[[a,b,DIR[0]]],cols:1,rows:2}}
@@ -33,13 +33,16 @@ function lay(L,R,rr,M,S){const f=L.f;let P;
   else{const lo=Math.max(a.y0,b.y0)+hw+20,hi=Math.min(a.y1,b.y1)-hw-20;s=Math.min(hi,Math.max(lo,(a.cy+b.cy)/2+rr(-40,40)));const[t,u]=d[0]>0?[a.x1,b.x0]:[b.x1,a.x0];q=[t-C,s-hw,u+C,s+hw]}
   const lane={q,ver,a,b,main:b.main>=0};L.lanes.push(lane);for(const[r,sd,o]of[[a,d[2],b],[b,d[3],a]])r.doors.push({sd,s,hw,to:o,x:sd==='E'?r.x1:sd==='W'?r.x0:s,y:sd==='S'?r.y1:sd==='N'?r.y0:s})}
 }
-function makeTemple(f,seed){const R=rng(seed),rr=(a,b)=>a+R()*(b-a),L=blank(f,seed,0,LOOK[f]);lay(L,R,rr);
+// boxes with uneven corners, and the lanes between them: where one can walk
+function corners(L,R,rr){const f=L.f;
  // uneven corners so that yards are not plain boxes
  for(const r of L.rooms)if(r.big&&f<3)for(const[u,v]of[[0,0],[1,0],[0,1],[1,1]]){if(R()<.42)continue;const w=rr(50,118),h=rr(32,66),q=[u?r.x1-w:r.x0,v?r.y1-h:r.y0,u?r.x1:r.x0+w,v?r.y1:r.y0+h];if(r.k==='exit'&&!v)continue;if(r.doors.some(d=>d.x>q[0]-d.hw-24&&d.x<q[2]+d.hw+24&&d.y>q[1]-d.hw-20&&d.y<q[3]+d.hw+20))continue;r.cuts.push(q)}
- // where one can walk
  const gw=L.gw=Math.ceil(L.w/C),gh=L.gh=Math.ceil(L.h/C),wk=L.wk=new Uint8Array(gw*gh),fill=(q,v)=>{const i0=Math.max(0,Math.round(q[0]/C)),i1=Math.min(gw,Math.round(q[2]/C)),j0=Math.max(0,Math.round(q[1]/C)),j1=Math.min(gh,Math.round(q[3]/C));for(let j=j0;j<j1;j++)wk.fill(v,j*gw+i0,j*gw+i1)};
  for(const r of L.rooms)fill([r.x0,r.y0,r.x1,r.y1],1);for(const r of L.rooms)for(const q of r.cuts)fill(q,0);for(const l of L.lanes)fill(l.q,1);const open=Uint8Array.from(wk);
  const W=(i,j)=>i>=0&&j>=0&&i<gw&&j<gh&&open[j*gw+i];
+ return{open,W,fill}}
+function makeTemple(f,seed){const R=rng(seed),rr=(a,b)=>a+R()*(b-a),L=blank(f,seed,0,LOOK[f]);lay(L,R,rr);
+ const{open,W,fill}=corners(L,R,rr);
  dress(L,R,rr,W);for(const q of L.hard)fill(q,0);clutter(L,rng(seed^0x51f3));
  L.map=paint(L,R,open);
  coarse(L);return L}
@@ -98,7 +101,8 @@ function dress(L,R,rr,W){const{props,solid,fire,rooms,w,h}=L,pick=a=>a[R()*a.len
 const MAINV=[['start','fight','fight','lock','exit'],['start','fight','lock','elite','fight','exit'],['start','lock','elite','fight','lock','exit']],SIDEV=[['shrine','chest'],['shrine','chest'],['shrine','chest','chest']];
 const LOOKV=[{b:1,tint:[1.08,1.01,.90],amb:[.014,.010,.002]},{b:1,tint:[.94,1.02,1.0],amb:[.002,.011,.013]},{b:1,tint:[1.10,.94,.86],amb:[.020,.006,.002]},{b:1,tint:[1.05,.95,.90],amb:[.016,.008,.008]}];
 const GRASS=[.46,.38,.32,.38],THEMEV=[['open','pines','cairn','logs'],['hosik','bones','cairn','logs'],['camp','rocks','bones','pines']];
-function makeValley(f,seed){const R=rng(seed^0x3a17),rr=(a,b)=>a+R()*(b-a),L=blank(f,seed,1,LOOKV[f]);lay(L,R,rr,MAINV,SIDEV);const{rooms,lanes}=L,sx=R()*999,sy=R()*999;
+// edges by smooth noise instead of straight lines: a clearing among crags, a bank of sand in a river
+function natural(L,R,rr,seed){const{rooms,lanes}=L,sx=R()*999,sy=R()*999;
  // smooth noise, 0 to 1
  const h1=(a,b)=>{let t=Math.imul(a*374761393+b*668265263+seed|0,1274126177);t=Math.imul(t^t>>>13,1103515245);return((t^t>>>16)>>>0)/4294967296},nz=(x,y)=>{x+=sx;y+=sy;const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return(h1(i,j)*(1-u)+h1(i+1,j)*u)*(1-v)+(h1(i,j+1)*(1-u)+h1(i+1,j+1)*u)*v},fb=(x,y)=>nz(x,y)*.62+nz(x*2.3+9,y*2.3)*.38;
  const gw=L.gw=Math.ceil(L.w/C),gh=L.gh=Math.ceil(L.h/C),wk=L.wk=new Uint8Array(gw*gh),way=new Float32Array(gw*gh);
@@ -113,6 +117,9 @@ function makeValley(f,seed){const R=rng(seed^0x3a17),rr=(a,b)=>a+R()*(b-a),L=bla
  const open=Uint8Array.from(wk),W=(i,j)=>i>=0&&j>=0&&i<gw&&j<gh&&open[j*gw+i];
  const trail=(x0,y0,x1,y1,w)=>{const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,n=Math.ceil(l/9),b=(R()-.5)*Math.min(90,l*.3);for(let t=0;t<=n;t++){const q=t/n,o=Math.sin(q*Math.PI)*b,x=x0+dx*q-dy/l*o,y=y0+dy*q+dx/l*o*KD;each(x-w,y-w,x+w,y+w,(X,Y,k)=>{const g=1-Math.hypot(X-x,(Y-y)/KD)/w;if(g>0)way[k]=Math.max(way[k],Math.min(1,g*2))})}};
  for(const r of rooms)for(const d of r.doors)trail(d.x,d.y,r.k==='shrine'||r.k==='chest'?r.cx:r.cx+rr(-30,30),r.cy+rr(-14,14),34);for(const l of lanes){const[a,b,c,d]=l.q;l.ver?trail((a+c)/2,b,(a+c)/2,d,34):trail(a,(b+d)/2,c,(b+d)/2,34)}
+ return{open,W,fb,way,wk,each}}
+function makeValley(f,seed){const R=rng(seed^0x3a17),rr=(a,b)=>a+R()*(b-a),L=blank(f,seed,1,LOOKV[f]);lay(L,R,rr,MAINV,SIDEV);
+ const{open,W,fb,way,wk,each}=natural(L,R,rr,seed);
  dressValley(L,R,rr,W,fb,way);for(const q of L.hard)each(...q,(x,y,k)=>wk[k]=0);strew(L,rng(seed^0x51f3));L.map=paint(L,R,open,way);coarse(L);grass(L,R,rr,fb,way);return L}
 function dressValley(L,R,rr,W,fb,way){const{props,solid,fire,rooms,w,h,gw,gh,f}=L,pick=a=>a[R()*a.length|0];
  const put=(n,x,y,r=0)=>{const p=[n,x,y,r];props.push(p);if(r)solid.push(p);return p};
@@ -161,6 +168,69 @@ function grass(L,R,rr,fb,way){const A=L.reeds=[],{gw,f}=L,put=(x,y,o)=>{const q=
   for(let y=r.y0+6,n=0;y<r.y1;y+=13,n++)for(let x=r.x0+8+(n&1)*9;x<r.x1;x+=19){const X=x+rr(-6,6),Y=y+rr(-4,4);if(!ok(L,X,Y,8)||way[(Y/C|0)*gw+(X/C|0)]>.25)continue;
    const u=Math.hypot((X-r.cx)/r.hw,(Y-r.cy)/r.hh),e=r.k==='boss'?(u>.42&&u<.92?.10:-.3):(u-.62)*.34;if(fb(X/104+40,Y/70)+e<th+rr(-.05,.05))continue;
    if(r.sx&&Math.hypot(r.sx-X,(r.sy-Y)/KD)<74||L.solid.some(p=>Math.hypot(p[1]-X,(p[2]-Y)/KD)<p[3]+13)||L.br.some(b=>Math.hypot(b.x-X,(b.y-Y)/KD)<17))continue;put(X,Y,0)}}
+ A.sort((a,b)=>a.y-b.y);const G=L.rg=new Map;for(const r of A){const k=rk(r.x,r.y);let c=G.get(k);if(!c)G.set(k,c=[]);c.push(r)}}
+// ---- the old execution ground: banks of sand in the river, the yards before the round prison, the road where hats hang from poles, and the ground itself
+const MAINF=[['start','fight','lock','fight','exit'],['start','fight','elite','lock','fight','exit'],['start','lock','fight','elite','lock','exit']];
+const LOOKF=[{b:2,water:1,tint:[1.0,1.0,1.05],amb:[.012,.016,.026]},{b:2,tint:[1.03,.96,.90],amb:[.015,.008,.004]},{b:2,tint:[.93,.97,1.07],amb:[.008,.012,.024]},{b:2,tint:[1.05,.95,.91],amb:[.018,.007,.006]}];
+const THEMEF=[['boat','stakes','camp','reedy'],['bench','cangue','cart','drum'],['poles','ring','drum','stakes','cart']];
+function makeForm(f,seed){const R=rng(seed^0x71c5),rr=(a,b)=>a+R()*(b-a),L=blank(f,seed,2,LOOKF[f]);lay(L,R,rr,MAINF,SIDE);const N=f?null:natural(L,R,rr,seed),{open,W,fill}=N||corners(L,R,rr);
+ dressForm(L,R,rr,W);const D=rng(seed^0x51f3);if(f){for(const q of L.hard)fill(q,0);clutter(L,D)}else{for(const q of L.hard)N.each(...q,(x,y,k)=>N.wk[k]=0);strew(L,D)}barriers(L,D);L.map=paint(L,R,open,f?null:Float32Array.from(open));coarse(L);if(!f)shoreGrass(L,R,rr,W);return L}
+function dressForm(L,R,rr,W){const{props,solid,fire,rooms,w,h,gw,gh,f}=L,pick=a=>a[R()*a.length|0],water=!f;
+ const put=(n,x,y,r=0)=>{const p=[n,x,y,r];props.push(p);if(r)solid.push(p);return p},post=(x,y,r)=>solid.push(['',x,y,r]);
+ const clear=(r,x,y,m=92)=>ok(L,x,y,16)&&!r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<m+d.hw*.4)&&!r.cuts.some(q=>x>q[0]-26&&x<q[2]+26&&y>q[1]-16&&y<q[3]+26)&&!solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+34);
+ const at_=(r,a,b)=>[r.cx+a*r.hw,r.cy+b*r.hh];
+ const thing=(r,n,x,y,q,m)=>{if(!clear(r,x,y,m))return 0;put(n,x,y,q);return 1},hwa=(r,x,y)=>{if(clear(r,x,y,60)){put('p_hwa',x,y,10);fire.push([x,y,27,172,1.95])}};
+ // wide things stand on more than one spot
+ const wide=(r,n,x,y,A,m)=>{if(!A.every(([a,b])=>clear(r,x+a,y+b,m)))return 0;put(n,x,y);for(const[a,b,q]of A)post(x+a,y+b,q);return 1};
+ // (their spots stand so close that nobody walking straight at one is caught between two)
+ const bench=(r,x,y)=>wide(r,'p_bench',x,y,[[-17,0,11],[0,0,11],[17,0,11]]),cangue=(r,x,y)=>thing(r,'p_cang',x,y,21),cart=(r,x,y)=>wide(r,'p_cart',x,y,[[0,0,25],[0,16,16],[0,28,11]]),boat=(r,x,y)=>wide(r,'p_boat',x,y,[[-42,0,13],[-21,1,14],[0,2,15],[21,1,14],[42,0,13]]),board=(r,x,y)=>wide(r,'p_board',x,y,[[-24,0,8],[-12,0,8],[0,0,8],[12,0,8],[24,0,8]]),
+  pole=(r,x,y,m)=>thing(r,pick(['p_pole0','p_pole1','p_pole2']),x,y,8,m),flag=(r,x,y)=>thing(r,'p_flag',x,y,7,70);
+ const SET={
+  boat:r=>{const s=R()<.5?-1:1;boat(r,...at_(r,s*.46,-.34));hwa(r,...at_(r,s*.08,-.42));hwa(r,...at_(r,-s*.66,.22));thing(r,'p_stones',...at_(r,-s*.44,-.40),14);flag(r,...at_(r,-s*.62,-.30))},
+  stakes:r=>{hwa(r,...at_(r,-.60,-.38));hwa(r,...at_(r,.60,-.38));hwa(r,...at_(r,0,.46));r.geo=4},
+  camp:r=>{board(r,...at_(r,rr(-.12,.12),-.42));hwa(r,...at_(r,-.34,-.34));hwa(r,...at_(r,.36,-.30));flag(r,...at_(r,-.66,-.40));flag(r,...at_(r,.66,-.40));thing(r,'p_stones',...at_(r,.4,.42),14);r.geo=2},
+  reedy:r=>{r.reeds=1;thing(r,'p_post',...at_(r,rr(-.1,.1),-.12),10);hwa(r,...at_(r,-.44,-.02));hwa(r,...at_(r,.46,.18))},
+  bench:r=>{for(const[a,b]of[[-.46,-.12],[0,.18],[.46,-.12]])bench(r,...at_(r,a+rr(-.03,.03),b));hwa(r,...at_(r,-.22,-.40));hwa(r,...at_(r,.22,-.40));hwa(r,...at_(r,-.74,.40));hwa(r,...at_(r,.74,.40))},
+  cangue:r=>{cangue(r,...at_(r,-.42,-.26));cangue(r,...at_(r,.38,.28));thing(r,'p_post',...at_(r,.36,-.28),10);thing(r,'p_post',...at_(r,-.30,.30),10);hwa(r,...at_(r,0,-.10));hwa(r,...at_(r,-.74,.02));hwa(r,...at_(r,.74,.02))},
+  cart:r=>{cart(r,...at_(r,-.40,-.20));cart(r,...at_(r,.40,.04));hwa(r,...at_(r,0,-.36));hwa(r,...at_(r,-.70,.38));hwa(r,...at_(r,.72,-.40));thing(r,'p_stones',...at_(r,.05,.46),14)},
+  drum:r=>{r.drum=at_(r,rr(-.06,.06),-.40);flag(r,...at_(r,-.26,-.52));flag(r,...at_(r,.26,-.52));hwa(r,...at_(r,-.56,-.10));hwa(r,...at_(r,.56,-.10));hwa(r,...at_(r,0,.44));r.geo=2},
+  poles:r=>{for(const s of[-1,1])for(let i=0;i<4;i++)pole(r,...at_(r,s*(.62+rr(-.03,.03)),-.62+i*.40),70);hwa(r,...at_(r,-.24,-.18));hwa(r,...at_(r,.24,-.18));hwa(r,...at_(r,0,.46))},
+  ring:r=>{thing(r,'p_post',...at_(r,0,-.06),10);for(let i=0;i<8;i++){const a=i/8*TAU+.2;pole(r,...at_(r,Math.cos(a)*.52,Math.sin(a)*.62-.02),64)}hwa(r,...at_(r,-.18,.10));hwa(r,...at_(r,.18,.10))}};
+ const TAU=Math.PI*2,bag=[],next=()=>{if(!bag.length)bag.push(...(THEMEF[f]||['bench']).slice().sort(()=>R()-.5));return bag.pop()};
+ // the top of a yard, where the way on is. Over a bank of sand its edge is wherever the water starts
+ const top=r=>{if(f)return r.y0;let j=r.cy/C|0;while(W(r.cx/C|0,j-1))j--;return j*C};
+ for(const r of rooms){r.hw=(r.x1-r.x0)/2;r.hh=(r.y1-r.y0)/2}
+ for(const r of rooms){
+  if(r.k==='start'){if(water){boat(r,...at_(r,R()<.5?-.42:.42,.52))||boat(r,...at_(r,.42,.40));hwa(r,...at_(r,-.52,-.36));hwa(r,...at_(r,.52,-.36))}else{hwa(r,...at_(r,-.66,-.44));hwa(r,...at_(r,.66,-.44));if(f<3){thing(r,f>1?'p_pole1':'p_post',...at_(r,-.72,.34),9);thing(r,f>1?'p_pole0':'p_cang',...at_(r,.72,.34),f>1?8:20)}}r.set='start'}
+  else if(r.k==='shrine'){r.sx=r.cx;r.sy=r.doors[0].sd==='N'?r.cy+(water?6:10):water?r.cy-30:r.y0+62;put('p_shrine',r.sx,r.sy);L.hard.push([r.sx-26,r.sy-14,r.sx+26,r.sy+13]);fire.push([r.sx,r.sy+22,24,150,1.5,1]);for(const s of[-1,1]){hwa(r,r.cx+s*r.hw*.60,r.cy+r.hh*.44);thing(r,'p_gat',r.sx+s*rr(38,46),r.sy+rr(16,24),0,40)}r.set='shrine'}
+  else if(r.k==='chest'){r.sx=r.cx;r.sy=r.cy-6;r.chest=put('p_chest0',r.sx,r.sy,17);fire.push([r.sx,r.sy+20,22,110,.9,1]);if(clear(r,r.cx,r.cy+r.hh*.5,60))put('p_shoes',r.cx,r.cy+r.hh*.5);thing(r,'p_cang',r.cx+r.hw*.56,r.cy-r.hh*.26,20,70);hwa(r,r.cx-r.hw*.60,r.cy-r.hh*.36);r.set='chest'}
+  else if(r.k==='boss'){const y=r.y0+58;put('p_gama',r.cx,y);post(r.cx,y,25);post(r.cx-17,y+4,14);post(r.cx+17,y+4,14);r.gama=props[props.length-1];for(const s of[-1,1]){hwa(r,r.cx+s*92,y+12);flag(r,r.cx+s*150,r.y0+30);thing(r,'p_drum',r.cx+s*250,r.y0+52,18,40);for(let i=0;i<4;i++)pole(r,r.cx+s*r.hw*.90,r.cy-r.hh*.42+i*r.hh*.40,40);hwa(r,r.cx+s*r.hw*.72,r.cy+r.hh*.70);bench(r,r.cx+s*r.hw*.52,r.cy+r.hh*.06)}r.hall=[r.cx-10,r.cx-10];r.set='boss'}
+  else if(r.k==='exit'){const y=top(r);r.top=y;if(f===1){put('p_jail',r.cx,y-8);r.hall=[r.cx-150,r.cx+150];fire.push([r.cx-33,y-6,34,120,1.1,1],[r.cx+33,y-6,34,120,1.1,1])}else if(f===2){put('p_tent',r.cx,y-16);r.hall=[r.cx-84,r.cx+84]}else{put('p_hong',r.cx,y-6);r.hall=[r.cx-64,r.cx+64]}for(const s of[-1,1]){hwa(r,r.cx+s*104,y+36);hwa(r,...at_(r,s*.72,.44));flag(r,r.cx+s*(f===1?172:122),y+20);if(f===1)bench(r,...at_(r,s*.42,.06));if(f>1)for(let i=0;i<3;i++)pole(r,...at_(r,s*.86,-.42+i*.42),50)}r.set='exit';r.geo=f?1:3}
+  else if(r.k==='elite'){r.set=f===1?'court':'poles';if(f===1){const y=r.y0+44;if(!r.doors.some(d=>d.sd==='N')&&clear(r,r.cx,y,60)){put('p_tent',r.cx,y);L.hard.push([r.cx-62,y-22,r.cx+62,y+12])}bench(r,...at_(r,-.44,.02));bench(r,...at_(r,.44,.02));hwa(r,...at_(r,-.22,-.26));hwa(r,...at_(r,.22,-.26));hwa(r,...at_(r,-.76,.46));hwa(r,...at_(r,.76,.46))}else SET.poles(r)}
+  else{r.set=next();SET[r.set](r)}}
+ for(const l of L.lanes)if(l.ver){const x=(l.q[0]+l.q[2])/2;put('p_hong',x,water?(l.q[1]+l.q[3])/2:l.q[3]-22)}
+ const HL=rooms.filter(r=>r.hall),halled=(x,y)=>HL.some(r=>Math.abs((r.top||r.y0)-y)<44&&x>r.hall[0]&&x<r.hall[1]);
+ if(water){ // a stockade wherever the far edge runs straight enough for one, and otherwise the open river
+  const used=[];for(let i=4;i<gw-15;i++)for(let j=1;j<gh;j++)if(W(i,j)&&!W(i,j-1)){let lo=j,hi=j,good=1;for(let k=0;k<14&&good;k++){let b=-1;for(let q=-2;q<3;q++)if(W(i+k,j+q)&&!W(i+k,j+q-1)){b=j+q;break}if(b<0)good=0;else{lo=Math.min(lo,b);hi=Math.max(hi,b)}}if(!good||hi-lo>2)continue;const x=(i+7)*C,y=lo*C-7;if(used.some(p=>Math.abs(p[0]-x)<106&&Math.abs(p[1]-y)<40)||halled(x,(lo)*C)||L.lanes.some(l=>l.ver&&Math.abs(x-(l.q[0]+l.q[2])/2)<112&&y>l.q[1]-60&&y<l.q[3]+60)||R()<.42)continue;used.push([x,y]);put(R()<.55?'p_pal0':'p_pal1',x,y)}
+  for(let i=5;i<gw-5;i+=9)for(let j=2;j<gh-2;j++)if(W(i,j)&&!W(i,j+1)&&R()<.16){const x=i*C,y=(j+1)*C+10;if(!L.lanes.some(l=>l.ver&&Math.abs(x-(l.q[0]+l.q[2])/2)<90&&y>l.q[1]-60&&y<l.q[3]+60))put(R()<.6?'p_stones':'p_low1',x,y)}
+  // out in the river: a boat adrift, a pole nobody took down
+  const near=(x,y,ax,up,dn)=>{for(let v=-up;v<=dn;v+=C*2)for(let u=-ax;u<=ax;u+=C*2)if(W((x+u)/C|0,(y+v)/C|0))return 1;return 0};
+  for(let y=70;y<h;y+=104)for(let x=30;x<w;x+=150){const a=x+rr(-50,50),b=y+rr(-36,36),q=R();if(near(a,b,84,60,64))continue;if(q<.09)put('p_boat',a,b);else if(q<.19)put(pick(['p_pole0','p_pole2']),a,b);else if(q<.30)put('p_stones',a,b)}
+  return}
+ // palisades follow whatever edge there is
+ const wall=(x,y)=>{put(R()<.62?'p_pal0':'p_pal1',x,y)};
+ for(let j=1;j<gh;j++)for(let i=0,s=-1;i<=gw;i++){const e=W(i,j)&&!W(i,j-1);if(e&&s<0)s=i;if(!e&&s>=0){const a=s*C,b=i*C,y=j*C-11,H=HL.find(r=>Math.abs(r.y0-j*C)<C&&a<r.cx&&b>r.cx),seg=(a,b)=>{const l=b-a;if(l<36)return;if(l<78){put(R()<.5?'p_stones':'p_post',(a+b)/2,y+2);return}const n=Math.max(1,Math.round(l/106));for(let k=0;k<n;k++)wall(a+(k+.5)*l/n,y)};if(H){seg(a,H.hall[0]);seg(H.hall[1],b)}else seg(a,b);s=-1}}
+ for(const sd of[-1,1])for(let i=1;i<gw-1;i++)for(let j=0,s=-1;j<=gh;j++){const e=W(i,j)&&!W(i+sd,j);if(e&&s<0)s=j;if(!e&&s>=0){const a=s*C-14,b=j*C+2,l=b-a,x=(i+(sd>0?1:0))*C+sd*8;if(l>44){const n=Math.max(1,Math.round(l/54));for(let k=0;k<n;k++)put('p_palv',x,a+(k+.5)*l/n)}s=-1}}
+ for(let j=0;j<gh-1;j++)for(let i=0,s=-1;i<=gw;i++){const e=W(i,j)&&!W(i,j+1);if(e&&s<0)s=i;if(!e&&s>=0){for(let x=s*C+rr(44,70);x<i*C-44;x+=rr(100,150)){const q=R();put(q<.40?'p_low0':q<.80?'p_low1':q<.92?'p_stones':'p_gat',x,(j+1)*C+14)}s=-1}}
+ // what stands outside: poles with their hats, more of them the further in
+ const near=(x,y,ax,up,dn)=>{for(let v=-up;v<=dn;v+=C*2)for(let u=-ax;u<=ax;u+=C*2)if(W((x+u)/C|0,(y+v)/C|0))return 1;return 0},K=[0,.20,.58,.46][f];
+ for(let y=60;y<h+40;y+=70)for(let x=-10;x<w+40;x+=88){const a=x+rr(-32,32),b=y+rr(-24,24);if(near(a,b,56,124,42)||HL.some(r=>Math.abs(a-r.cx)<200&&b<r.y0&&b>r.y0-250&&f===1))continue;const q=R();if(q<K)put(pick(['p_pole0','p_pole1','p_pole2']),a,b);else if(q<K+.34)put(q<K+.2?'p_tree0':'p_tree1',a,b);else if(q<K+.40)put('p_flag',a,b);else if(q<K+.46)put('p_stones',a,b)}}
+// stakes to hide a gunner behind, and the drum they march to: r.geo so many barricades, r.drum where the drum stands. Things like any other that breaks
+function barriers(L,R){const B=L.br,rr=(a,b)=>a+R()*(b-a);for(const r of L.rooms){if(r.drum){const p=ok(L,r.drum[0],r.drum[1],24)?r.drum:nearest(L,...r.drum);for(let i=B.length;i--;)if(Math.hypot(B[i].x-p[0],(B[i].y-p[1])/KD)<44)B.splice(i,1);B.push(r.drum={k:'drum',x:p[0],y:p[1],r:22,hp:4})}
+  if(!/fight|lock|elite|exit/.test(r.k))continue;let n=(r.geo||0)+(R()<.6?1:0);for(let t=0;t<60&&n>0;t++){const x=rr(r.x0+80,r.x1-80),y=rr(r.y0+74,r.y1-58);if(!roomy(L,x,y)||B.some(b=>Math.hypot(b.x-x,(b.y-y)/KD)<64)||r.doors.some(d=>Math.hypot(d.x-x,(d.y-y)/KD)<d.hw+66))continue;B.push({k:'geo',x,y,r:22,hp:6});n--}}}
+// reeds along the water, and in some places right across the sand
+function shoreGrass(L,R,rr,W){const A=L.reeds=[],put=(x,y)=>{const q=R();A.push({x,y,k:q<.5?0:q<.86?1:2,c:0,b:0,d:R()<.5?-1:1})},wet=(x,y,d)=>{for(let a=0;a<8;a++)if(!W((x+Math.cos(a*.785)*d)/C|0,(y+Math.sin(a*.785)*d*KD)/C|0))return 1;return 0},lane=(x,y)=>L.lanes.some(l=>x>l.q[0]-30&&x<l.q[2]+30&&y>l.q[1]-30&&y<l.q[3]+30),busy=(x,y)=>L.solid.some(p=>Math.hypot(p[1]-x,(p[2]-y)/KD)<p[3]+13)||L.br.some(b=>Math.hypot(b.x-x,(b.y-y)/KD)<20);
+ let sd=0;for(const r of L.rooms){const s1=rr(0,99),blot=(x,y)=>Math.sin(x*.021+s1)*Math.cos(y*.034+s1*1.7)+Math.sin((x+y)*.013+s1*2.3)*.6;for(let y=r.y0-30,n=0;y<r.y1+46;y+=13,n++)for(let x=r.x0-40+(n&1)*9;x<r.x1+40;x+=19){const X=x+rr(-6,6),Y=y+rr(-4,4),q=blot(X,Y);if(lane(X,Y)||busy(X,Y)||r.sx&&Math.hypot(r.sx-X,(r.sy-Y)/KD)<74)continue;const i=at(L,X,Y);if(i?(wet(X,Y,30)?q>-.1:r.reeds&&q>.72):wet(X,Y,1)&&!wet(X,Y,0)?0:[0,1,2,3,4,5,6,7].some(a=>at(L,X+Math.cos(a*.785)*30,Y+Math.sin(a*.785)*30*KD))&&q>-.35)put(X,Y)}}
  A.sort((a,b)=>a.y-b.y);const G=L.rg=new Map;for(const r of A){const k=rk(r.x,r.y);let c=G.get(k);if(!c)G.set(k,c=[]);c.push(r)}}
 const allReed=(L,x,y,r,f)=>{const G=L.rg;if(!G)return;const q=r*KD;for(let j=(y-q)/RC|0;j<=(y+q)/RC;j++)for(let i=(x-r)/RC|0;i<=(x+r)/RC;i++){const c=G.get(j*512+i);if(c)for(const a of c)f(a)}},eachReed=(L,x,y,r,f)=>allReed(L,x,y,r,a=>{if(!a.c)f(a)});
 // how deep in the grass a spot is: the number of standing clumps around it
@@ -224,4 +294,6 @@ const PLACES=[
  {n:'폐사찰',of:'귀신',area:['1구역','2구역','3구역','법당'],sub:['절 입구','천왕문','탑 마당','목 없는 주지가 기다린다'],next:['','천왕문이에요','탑 마당이에요'],last:'주지가 기다리는 법당이에요',boss:'목 없는 주지',bs:'주지',line:'불타 버린 절의 마지막 주인',up:0,
   lead:{elite:['s','무너진 사천왕상'],exit:['o','두억시니가 길을 막는다'],boss:['z']},t:'무너진 절. 원귀와 꼭두가 떼로 나오고, 길은 갈 때마다 바뀌어요.'},
  {n:'범골',of:'짐승',area:['1구역','2구역','3구역','범굴'],sub:['산어귀 억새밭','호식총 골짜기','범굴 앞','산군이 기다린다'],next:['','호식총 골짜기예요','범굴 앞이에요'],last:'산군이 기다리는 범굴이에요',boss:'산군',bs:'산군',line:'사람을 먹고 커진 외눈 범',up:1,
-  lead:{elite:['B','덫을 문 곰'],exit:['A','우두머리 늑대가 길을 막는다'],boss:['L']},t:'짐승이 억새에 숨어요. 폐사찰 2바퀴째만큼 세고, 장비도 그만큼 잘 나와요.'}];
+  lead:{elite:['B','덫을 문 곰'],exit:['A','우두머리 늑대가 길을 막는다'],boss:['L']},t:'짐승이 억새에 숨어요. 폐사찰 2바퀴째만큼 세고, 장비도 그만큼 잘 나와요.'},
+ {n:'옛 형장',of:'산 사람',area:['1구역','2구역','3구역','참형장'],sub:['강나루 모래밭','둥근 옥 앞','갓 걸린 장대 길','새 망나니가 기다린다'],next:['','둥근 옥 앞이에요','갓 걸린 장대 길이에요'],last:'새 망나니가 기다리는 참형장이에요',boss:'새 망나니',bs:'새 망나니',line:'빈자리를 이은 사내',up:2,
+  lead:{elite:['K','곤장 든 나장'],exit:['D','금부도사가 길을 막는다'],boss:['X']},t:'산 사람들이 서로 지키며 싸워요. 범골 2바퀴째만큼 세고, 장비도 그만큼 잘 나와요.',foe:['졸개','명']}];
