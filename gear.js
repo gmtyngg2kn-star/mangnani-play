@@ -188,7 +188,7 @@ const statText=(k,v)=>`${STAT[k][0]} ${STAT[k][3]?'-':'+'}${v}${STAT[k][1]}`;
 function wear(eq=SAVE.eq){const t={atk:0,crit:0,hp:0,spd:0,soul:0,cd:0,leech:0},u=new Set,pw={};for(const o of Object.values(eq)){if(!o)continue;for(const k in o.st)t[k]+=sv(o,k);if(o.u){u.add(o.u);pw[o.u]=tierOf(o)}}const M=SAVE.meal;if(M==='guk')t.hp+=35;if(M==='jeon')t.atk+=12;if(M==='su'){t.spd+=10;t.cd+=8}if(M==='mak')t.soul+=45;t.cd=Math.min(50,t.cd);return{atk:1+t.atk/100,crit:.12+t.crit/100,hp:100+t.hp,spd:1+t.spd/100,soul:1+t.soul/100,cd:1-t.cd/100,leech:t.leech/10,raw:t,u,pw,sk:skills(eq),frail:M==='mak'?1.1:1}}
 // back at the tavern everything is his own
 const home_=()=>{for(const o of[...allWorn(),...SAVE.bag,...SAVE.lost])if(o)delete o.f};
-const trim=()=>{let n=0;SAVE.bag.sort((a,b)=>b.r-a.r||(b.up||0)-(a.up||0)||b.id-a.id);while(SAVE.bag.length>bagMax()){SAVE.coin+=worth(SAVE.bag.pop());n++}return n};
+const trim=()=>{let n=0;SAVE.bag.sort((a,b)=>b.r-a.r||(b.up||0)-(a.up||0)||b.id-a.id);for(let i=SAVE.bag.length;i--&&SAVE.bag.length>bagMax();){const o=SAVE.bag[i];if(o.r>1||o.up)continue;SAVE.coin+=worth(o);SAVE.bag.splice(i,1);n++}return n}; // 명품, 신물 and what was forged are never sold unasked
 // ---- the bird that goes with the hunter
 const BIRD={mag:{n:'까치',b:'체력이 절반 아래로 떨어지면 감을 물어 온다. 먹으면 체력이 10% 차고, 30초에 한 번이다.'},hwk:{n:'매',b:'8초마다 작은 요괴 하나를 채어 올려 떼 위에 떨어뜨린다. 둘레의 요괴가 잠깐 멈칫한다.'}};
 // ---- characters and their skills. The first three can be played; the last is a plan.

@@ -2,6 +2,8 @@
 // A soul is late-game: it is owned after its named foe has been beaten this many times.
 const SOUL_NEED=100,ownSoul=q=>(SAVE.named[q]||0)>=SOUL_NEED,soulsOwned=()=>Object.keys(NK).filter(ownSoul).length;
 const tally=(k,n=1)=>{SAVE.st[k]=(SAVE.st[k]||0)+n;DEEDS.soon()},topped=(k,v)=>{if(v>(SAVE.st[k]||0)){SAVE.st[k]=v;DEEDS.soon()}};
+// for hearing a hero's story to the end. It was 60 before v0.28: who had that already is given the rest, once
+const TALEW=1000;
 const DEEDS=(()=>{
  const s=k=>()=>SAVE.st[k]||0,nm=q=>()=>SAVE.named[q]||0,worn=f=>()=>slots().filter(k=>SAVE.eq[k]&&f(SAVE.eq[k])).length,topSk=()=>Math.max(...Object.values(skills(SAVE.eq))),named=()=>Object.values(SAVE.named).reduce((a,b)=>a+b,0);
  const CAT=['싸움','이름난 적','폐사찰','장비','주막','숨은 것','범골','옛 형장'],ORD=[-1,0,1,2,6,7,3,4,5],met_=(...q)=>()=>q.filter(k=>SAVE.named[k]).length,three=met_('gumiho','goldpig','jangsan');
@@ -165,9 +167,9 @@ const DEEDS=(()=>{
  [4,'r03','백 번째 밤','100판을 다녀온다',()=>SAVE.runs,100,200],
  [4,'r04','주막집 식구','300판을 다녀온다',()=>SAVE.runs,300,300],
  [4,'r05','주모의 손맛','음식 네 가지를 모두 먹어 본다',()=>['guk','jeon','su','mak'].filter(k=>SAVE.st['m_'+k]).length,4,40],
- [4,'r06','이야기의 끝','이야기꾼에게 망나니의 이야기를 끝까지 듣는다',()=>SAVE.told,TALES.length,60],
- [4,'r12','범에게 절하는 사내','범사냥꾼의 이야기를 끝까지 듣는다',()=>SAVE.tl.hunt||0,TALESH.length,60],
- [4,'r13','이름을 다 부르다','무녀의 이야기를 끝까지 듣는다',()=>SAVE.tl.sham||0,TALESM.length,60],
+ [4,'r06','이야기의 끝','이야기꾼에게 망나니의 이야기를 끝까지 듣는다',()=>SAVE.told,TALES.length,TALEW],
+ [4,'r12','범에게 절하는 사내','범사냥꾼의 이야기를 끝까지 듣는다',()=>SAVE.tl.hunt||0,TALESH.length,TALEW],
+ [4,'r13','이름을 다 부르다','무녀의 이야기를 끝까지 듣는다',()=>SAVE.tl.sham||0,TALESM.length,TALEW],
  [4,'r07','첫 거래','보부상에게서 물건을 산다',s('buy'),1,20],
  [4,'r08','큰손','보부상에게서 신물을 산다',s('buyu'),1,150],
  [4,'r11','보부상이 부러워할 봇짐','봇짐을 96칸까지 늘린다',()=>SAVE.sack||0,SACKS,200],
@@ -187,6 +189,7 @@ const DEEDS=(()=>{
  [5,'y09','앞태 뒤태','장비 화면에서 망나니를 한 바퀴 돌려 본다',s('turn'),8,20],
  [5,'y10','또 속았다','상자의 함정에 10번 걸린다',s('trap'),10,40]];
  const list=L.map(([c,id,n,t,v,g,w])=>({c,id,n,t,v,g,w}));
- let tm=0;const me={list,CAT,ORD,show(){},soon(){if(!tm)tm=setTimeout(me.check,350)},done:()=>list.filter(d=>SAVE.ach[d.id]).length,check};
- function check(){clearTimeout(tm);tm=0;topped('rich',SAVE.coin);clearTimeout(tm);tm=0;const N=list.filter(d=>!SAVE.ach[d.id]&&d.v()>=d.g);if(!N.length)return N;for(const d of N){SAVE.ach[d.id]=Math.max(1,Date.now()/864e5|0);SAVE.coin+=d.w}store();me.show(N);return N}
+ let tm=0;const me={list,CAT,ORD,show(){},back(){},owed,soon(){if(!tm)tm=setTimeout(me.check,350)},done:()=>list.filter(d=>SAVE.ach[d.id]).length,check};
+ function owed(){if(!SAVE.st.talew){SAVE.st.talew=1;const n=['r06','r12','r13'].filter(k=>SAVE.ach[k]).length;if(n){SAVE.coin+=n*(TALEW-60);store();me.back(n*(TALEW-60))}}}
+ function check(){owed();clearTimeout(tm);tm=0;topped('rich',SAVE.coin);clearTimeout(tm);tm=0;const N=list.filter(d=>!SAVE.ach[d.id]&&d.v()>=d.g);if(!N.length)return N;for(const d of N){SAVE.ach[d.id]=Math.max(1,Date.now()/864e5|0);SAVE.coin+=d.w}store();me.show(N);return N}
  return me})();
