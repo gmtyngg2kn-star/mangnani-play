@@ -1,4 +1,4 @@
-// Deeds: some 180 of them, and what the game counts for them. Everything is kept in SAVE.st (figures) and SAVE.ach (day it was done).
+// Deeds: some 210 of them, and what the game counts for them. Everything is kept in SAVE.st (figures) and SAVE.ach (day it was done).
 // A soul is late-game: it is owned after its named foe has been beaten this many times.
 const SOUL_NEED=100,ownSoul=q=>(SAVE.named[q]||0)>=SOUL_NEED,soulsOwned=()=>Object.keys(NK).filter(ownSoul).length;
 const tally=(k,n=1)=>{SAVE.st[k]=(SAVE.st[k]||0)+n;DEEDS.soon()},topped=(k,v)=>{if(v>(SAVE.st[k]||0)){SAVE.st[k]=v;DEEDS.soon()}};
@@ -6,7 +6,7 @@ const tally=(k,n=1)=>{SAVE.st[k]=(SAVE.st[k]||0)+n;DEEDS.soon()},topped=(k,v)=>{
 const TALEW=1000;
 const DEEDS=(()=>{
  const s=k=>()=>SAVE.st[k]||0,nm=q=>()=>SAVE.named[q]||0,worn=f=>()=>slots().filter(k=>SAVE.eq[k]&&f(SAVE.eq[k])).length,topSk=()=>Math.max(...Object.values(skills(SAVE.eq))),named=()=>Object.values(SAVE.named).reduce((a,b)=>a+b,0);
- const CAT=['싸움','이름난 적','폐사찰','장비','주막','숨은 것','범골','옛 형장'],ORD=[-1,0,1,2,6,7,3,4,5],met_=(...q)=>()=>q.filter(k=>SAVE.named[k]).length,three=met_('gumiho','goldpig','jangsan');
+ const CAT=['싸움','이름난 적','폐사찰','장비','주막','숨은 것','범골','옛 형장','궁궐'],ORD=[-1,0,1,2,6,7,8,3,4,5],met_=(...q)=>()=>q.filter(k=>SAVE.named[k]).length,three=met_('gumiho','goldpig','jangsan');
  // category, id, name, what to do, how far along, goal, coins
  const L=[
  [0,'k1','첫 칼','요괴 100마리를 벤다',s('kill'),100,20],
@@ -60,6 +60,10 @@ const DEEDS=(()=>{
  [1,'n12','장단이 끊기다','쌍검 춤꾼을 벤다',nm('geommu'),1,100],
  [1,'a4','골짜기의 셋','구미호, 금돼지, 장산범을 모두 한 번씩 벤다',three,3,200],
  [1,'a5','형장의 셋','추노꾼, 검계 두목, 쌍검 춤꾼을 모두 한 번씩 벤다',met_('chuno','geomgye','geommu'),3,250],
+ [1,'n13','뒤주를 열다','뒤주 속 세자를 벤다',nm('seja'),1,120],
+ [1,'n14','만까지 다 세었다','눈먼 판수를 벤다',nm('pansu'),1,120],
+ [1,'n15','수라상을 물리다','수라간 대숙수를 벤다',nm('suksu'),1,120],
+ [1,'a6','궐의 셋','뒤주 속 세자, 눈먼 판수, 수라간 대숙수를 모두 한 번씩 벤다',met_('seja','pansu','suksu'),3,300],
  [1,'a1','여섯 이름','폐사찰의 이름난 적 여섯을 모두 한 번씩 벤다',()=>Object.keys(NK).filter(q=>SAVE.named[q]).length,6,150],
  [1,'a2','이름을 지우는 자','이름난 적을 모두 합쳐 30번 벤다',named,30,60],
  [1,'a3','명부를 채우는 자','이름난 적을 모두 합쳐 300번 벤다',named,300,200],
@@ -132,6 +136,31 @@ const DEEDS=(()=>{
  [7,'fj5','오합지졸','적 500명을 겁먹게 한다',s('scare'),500,60],
  [7,'fj6','등을 보이지 마라','겁먹고 달아나는 적 500명을 벤다',s('back_'),500,80],
  [7,'fj7','북을 찢다','북을 10번 부순다',s('drums'),10,60],
+ [8,'gg1','궐문을 넘다','궁궐 1구역을 지난다',s('k0'),1,50],
+ [8,'gg2','고개를 돌린 신하들','궁궐 2구역을 지난다',s('k1'),1,50],
+ [8,'gg3','꽃잎을 헤치고','궁궐 3구역을 지난다',s('k2'),1,60],
+ [8,'gg4','용상이 비다','늙지 않는 임금을 벤다',s('k3'),1,150],
+ [8,'gg5','스무 번째 국상','늙지 않는 임금을 20번 벤다',s('k3'),20,250],
+ [8,'gg6','백 번을 죽어도','늙지 않는 임금을 100번 벤다',s('k3'),100,600],
+ [8,'gg7','궐을 두 바퀴','궁궐 2바퀴째 임금을 벤다',s('klap'),2,200],
+ [8,'gg8','궐을 네 바퀴','궁궐 4바퀴째 임금을 벤다',s('klap'),4,400],
+ [8,'gg9','험한 대궐','어려움에서 임금을 벤다',s('khard'),1,250],
+ [8,'gga','소매도 못 스쳤다','임금을 한 번도 안 다치고 벤다',s('kclean'),1,350],
+ [8,'ggb','늙을 틈도 없이','임금을 나타난 지 60초 안에 벤다',s('kfast'),1,300],
+ [8,'ggc','돌아온 별운검','망나니로 임금을 벤다',s('kmang'),1,80],
+ [8,'ggd','마지막 사냥감','범사냥꾼으로 임금을 잡는다',s('khunt'),1,80],
+ [8,'gge','만신의 굿','무녀로 임금을 잠재운다',s('ksham'),1,80],
+ [8,'en1','꽃이 지다','임금을 쓰러뜨리고 꽃이 지는 결말을 본다',s('e_cut'),1,150],
+ [8,'en2','아침이 오다','넋을 먼저 돌려보낸 결말을 본다',s('e_send'),1,150],
+ [8,'en3','용상에 앉다','임금 대신 앉은 결말을 본다',s('e_sit'),1,150],
+ [8,'en4','아홉 가지 끝','인물 셋으로 결말 셋을 모두 본다',()=>Object.keys(SAVE.ed).length,9,800],
+ [8,'fk1','편히 눈감으시오','쓰러진 송장 1,000구를 마무리로 끝낸다',s('fin'),1000,60],
+ [8,'fk2','만 명의 장례','쓰러진 송장 10,000구를 마무리로 끝낸다',s('fin'),10000,250],
+ [8,'fk3','실을 끊다','상궁의 붉은 실을 100번 끊는다',s('snip'),100,80],
+ [8,'fk4','가마를 세우다','검은 가마를 30번 내려앉힌다',s('sedan'),30,100],
+ [8,'fk5','상을 엎다','대숙수가 차린 상을 30번 엎는다',s('sang'),30,80],
+ [8,'fk6','이천 궁녀','궁녀 송장 2,000구를 벤다',s('b_a'),2000,60],
+ [8,'fk7','옛 동료들','별운검 송장 50구를 벤다',s('b_U'),50,120],
  [3,'g1','쓸 만한 게 나왔다','명품을 처음 얻는다',()=>SAVE.st.fine||0,1,30],
  [3,'g2','사람이 만든 게 아니다','신물을 처음 얻는다',()=>SAVE.found.length,1,60],
  [3,'g3','신물 넷','서로 다른 신물 4가지를 찾는다',()=>SAVE.found.length,4,120],

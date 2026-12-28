@@ -36,6 +36,11 @@ const path=(o,u)=>{const e=u*u*(3-2*u),x=P.hx+44+o.s*2+(P.mx+10-P.hx-44)*e*.5+Ma
 const px=(c,x,y,w=1,h=w)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
 const BIRD=[['.....##...','....##....','.#####....','#..######.','.......###'],['..........','.#..###...','#########.','.......###','..........'],['..........','.#...###..','#########.','...###..##','..##......']];
 let cut=0;
+// the title: whole, then cut
+function title(dt){cut+=dt;const T=TART.spr,k=still?1:cl((cut-.75)/.16,0,1),e=1-Math.pow(1-k,3),sl=Math.round(e*3),a=T.logo0,b=T.logo1,lx=P.lx,ly=P.ly;put(g,b,lx-sl*.4,ly);put(g,a,lx+sl,ly-(e>.5?1:0));
+ const s=cut-.62;if(!still&&s>0&&s<.5){const u=cl(s/.10,0,1),f=cl((s-.10)/.32,0,1);for(let i=-26;i<246*u;i++){if(i<246*f*1.1-26)continue;const y=ly+43.5-(i-109)*.115;px('#ffffff',lx+i,y-1,1,f<.3?3:1);if(f<.5)px('#6fe8cf',lx+i,y+2)}}}
+// alone, over a picture that the game itself draws
+function logo(dt){if(!P||!img)return;g.clearRect(0,0,W,H);title(dt)}
 function draw(dt){if(!P||!img)return;t+=still?0:dt;const T=TART.spr,F=still?0:(t*7|0)%8,h=T.hero[F],hx=P.hx,hy=P.hy+1;
  g.drawImage(sky,0,0);
  // crows cross the moon now and then
@@ -53,10 +58,8 @@ function draw(dt){if(!P||!img)return;t+=still?0:dt;const T=TART.spr,F=still?0:(t
  // pixels lifting off him, as in the fight
  if(!still){let n=46*dt;while(R()<n--){for(let k=0;k<6;k++){const u=R()*h[2]|0,v=R()*h[3]*.8|0,q=((h[1]+v)*pix.width+h[0]+u)*4;if(pix.data[q+3]&&pix.data[q]+pix.data[q+1]+pix.data[q+2]>90){dust.push({x:hx-h[4]+u,y:hy-h[5]+v,t:0,l:rr(1,2.4),c:`rgb(${pix.data[q]},${pix.data[q+1]},${pix.data[q+2]})`,s:rr(0,6),v:rr(9,24)});break}}}}
  for(let i=dust.length;i--;){const d=dust[i];d.t+=dt;if(d.t>d.l){dust.splice(i,1);continue}d.y-=d.v*dt;d.x+=(7+Math.sin(d.t*4+d.s)*7)*dt;const q=d.t/d.l;if(q>.75&&(t*20|0)%2)continue;px(q<.35?d.c:q<.7?'#6fe8cf':'#23806f',d.x,d.y)}
- // the title: whole, then cut
- cut+=dt;const k=still?1:cl((cut-.75)/.16,0,1),e=1-Math.pow(1-k,3),sl=Math.round(e*3),a=T.logo0,b=T.logo1,lx=P.lx,ly=P.ly;put(g,b,lx-sl*.4,ly);put(g,a,lx+sl,ly-(e>.5?1:0));
- const s=cut-.62;if(!still&&s>0&&s<.5){const u=cl(s/.10,0,1),f=cl((s-.10)/.32,0,1);for(let i=-26;i<246*u;i++){if(i<246*f*1.1-26)continue;const y=ly+43.5-(i-109)*.115;px('#ffffff',lx+i,y-1,1,f<.3?3:1);if(f<.5)px('#6fe8cf',lx+i,y+2)}}}
+ title(dt)}
 function size(lw,lh,dpr){const w=lw*dpr,h=lh*dpr,s=Math.max(1,h>w?Math.floor(w/234):Math.round(h/226)),a=Math.ceil(w/s),b=Math.ceil(h/s);cv.style.width=a*s/dpr+'px';cv.style.height=b*s/dpr+'px';if(a===W&&b===H)return;W=cv.width=a;H=cv.height=b;g.imageSmoothingEnabled=false;if(img)paint()}
-return{load,size,draw,replay(){cut=0},ready(){if(W&&!P)paint()},get box(){return P&&{k:cv.clientWidth/W,ly:P.ly,lx:P.lx,up:P.up,hy:P.hy}}}})();
+return{load,size,draw,logo,replay(){cut=0},ready(){if(W&&!P)paint()},get box(){return P&&{k:cv.clientWidth/W,ly:P.ly,lx:P.lx,up:P.up,hy:P.hy}}}})();
 // show the night scene at once, while the bigger files are still on their way
 HOME.load().then(()=>{HOME.size(innerWidth,innerHeight,devicePixelRatio||1);HOME.ready();let l=performance.now();const f=n=>{if(window.GAME&&GAME.ready)return;HOME.draw(Math.max(0,Math.min(.05,(n-l)/1000)));l=n;requestAnimationFrame(f)};if(!window.__hold)requestAnimationFrame(f);else HOME.draw(0)}).catch(()=>{});

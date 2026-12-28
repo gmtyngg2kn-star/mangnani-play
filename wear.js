@@ -30,16 +30,18 @@ const TINT={
 const ROPE=both(dye(c=>blue(c)&&mx(c)<118,ramp(0x5a3a1c,0xb98a4a),30,110),dye(c=>pale(c)||mx(c)>170,ramp(0x4c3d26,0xd9c08c),80,245)),STORM=both(dye(red,ramp(0x1c3a7a,0x3f8ae0),60,190),dye(tan,ramp(0x6a8ab0,0xe4fbff),90,235)),FANG=dye(c=>mx(c)>120&&c[0]<c[1]*1.4,ramp(0x5a0f18,0xff6a4a),70,235),SHAMAN=both(dye(red,ramp(0x1c4a7a,0x4fb0ff),60,190),dye(tan,ramp(0xb0741c,0xfff0a8),90,220)),BRIGHT=c=>c.map(v=>v*1.22+10),GOD=both(dye(c=>blue(c)&&mx(c)<118,ramp(0x7a5a1c,0xffd977),30,110),dye(c=>pale(c)||mx(c)>170,ramp(0x1c4a3c,0xc9f2dc),80,245)),GOLDF=dye(c=>mx(c)>120&&c[0]<c[1]*1.4,ramp(0x8a4a10,0xffe27a),70,235),FOXB=both(dye(red,ramp(0x8a4a1c,0xffb060),60,190),dye(tan,ramp(0x1c4a8a,0xbfe8ff),90,220)),SNOWY=both(dye(red,ramp(0x5a5f78,0xc8cede),60,190),dye(tan,ramp(0x9aa0b8,0xffffff),90,220)),LOSTH=both(dye(c=>mx(c)<150,ramp(0x0e1a1c,0x4f8078),14,130),dye(tan,ramp(0x5a1a14,0xe05a3a),60,220)),GOURD=dye(c=>mx(c)>120&&c[0]<c[1]*1.4,ramp(0x7a3410,0xffb24a),70,235),SLAVER=both(dye(tan,ramp(0x3a2010,0xc07c34),40,215),dye(red,ramp(0x5a1010,0xf04a30),40,200)),POISN=both(dye(red,ramp(0x1c4a24,0x74d860),60,190),dye(tan,ramp(0x7a8a9a,0xf4fbff),90,220)),HORNY=dye(c=>mx(c)>120&&c[0]<c[1]*1.4,ramp(0x6a4a24,0xf0dcae),70,235),RING=dye(c=>c[1]>c[0]*1.2,ramp(0x1c5a70,0x9fe8ff),50,200);
 // her mourning clothes: everything with a colour of its own goes white, the skirt under them too
 const MOURN=both(dye(c=>mx(c)-mn(c)>=46&&mx(c)<236,ramp(0x46424e,0xe9e4dc),24,205)),TWINB=both(dye(c=>pale(c)&&mx(c)>170,ramp(0x5a1018,0xf0483c),90,245),dye(tan,ramp(0x5a3c16,0xffd98a),60,225));
+// from the palace: a dark blade set with stars, a red coat with gold on it, a red bow, a petal, a thread, bone-white rods
+const STARS=both(dye(c=>pale(c)||mx(c)>150&&!tan(c),ramp(0x141b3a,0x8fb4ff),70,245),dye(c=>red(c)&&mx(c)<230,ramp(0x5a3c10,0xffd36b),40,200)),DRAGON=both(dye(c=>!red(c)&&mx(c)<150,ramp(0x3a0a10,0xc8302a),14,140),dye(c=>pale(c)||tan(c),ramp(0x7a4a14,0xffd977),70,235)),ROYAL=both(dye(tan,ramp(0x3a0a10,0xd63a30),24,205),dye(c=>blue(c)||pale(c),ramp(0x8a5a1c,0xffe08a),40,240)),PETAL=both(dye(red,ramp(0x7a1e36,0xf69cb4),60,190),dye(tan,ramp(0xb43050,0xffd6e0),90,220)),THREAD=both(dye(c=>c[1]>c[0]*1.1||blue(c),ramp(0x5a0c10,0xff4a3a),40,220),dye(pale,ramp(0x8a1c1c,0xff7a5a),90,240)),RODS=both(dye(red,ramp(0x6a5030,0xf2e2bc),60,190),dye(tan,ramp(0x9a8258,0xfff6dc),90,220));
 // which piece, and how it is coloured, for one item
 const piece=o=>{if(!o)return null;const n=o.n;let v,f;
- if(o.s==='sw')v=o.u==='twice'?4:n.includes('왜검')?3:n.includes('환도')?1:2;
- if(o.s==='bw')v=o.i-18;
+ if(o.s==='sw')v=o.u==='twice'?4:o.u==='stars'?1:n.includes('왜검')?3:n.includes('환도')?1:2;
+ if(o.s==='bw')v=o.i===55?3:o.i-18;
  if(o.s==='bl')v={36:1,37:2,38:3,39:4,52:3}[o.i];
  if(o.s==='ht')v=o.u==='exec'?4:{3:1,4:2,5:3,23:5,32:2,34:1,40:6,42:7,43:8}[o.i];
- if(o.s==='cl')v=o.u==='decoy'?4:{6:1,7:2,8:3,24:4,41:6,44:7,45:6}[o.i];
- if(o.s==='nr')v={9:1,10:2,11:3,25:4,29:2,31:2,33:2,46:5,47:6,48:7}[o.i];
- if(o.s==='ch')v={12:1,13:2,14:3,26:4,27:5,28:2,30:2,35:2,49:6,50:7,51:8}[o.i];
- const k={sw:1,bw:1,bl:1,ht:2,cl:3,nr:4,ch:5}[o.s]+''+v;f=o.u?{last:ROPE,claw:FANG,bell:SHAMAN,robe:GOD,fang:GOLDF,orb:FOXB,tusk:GOLDF,fur:SNOWY,horn:HORNY,hats:LOSTH,bottle:GOURD,chain:SLAVER,bowl:POISN,white:MOURN,twinb:TWINB}[o.u]||null:(TINT[{bw:'b',bl:'s'}[o.s]?{bw:'b',bl:'s'}[o.s]+v:k]||[])[o.r]||null;const x=n.includes('벼락 부적')?STORM:n.includes('비취')?RING:null;if(x)f=o.r===2?both(x,BRIGHT):f?both(x,f):x;return{k,t:o.s==='bw'?'b'+v:o.s==='bl'?'s'+v:k,f,id:k+(o.u||o.r)+(x?'x':'')}};
+ if(o.s==='cl')v=o.u==='decoy'?4:{6:1,7:2,8:3,24:4,41:6,44:7,45:6,54:2}[o.i];
+ if(o.s==='nr')v={9:1,10:2,11:3,25:4,29:2,31:2,33:2,46:5,47:6,48:7,57:1}[o.i];
+ if(o.s==='ch')v={12:1,13:2,14:3,26:4,27:5,28:2,30:2,35:2,49:6,50:7,51:8,56:2,58:7}[o.i];
+ const k={sw:1,bw:1,bl:1,ht:2,cl:3,nr:4,ch:5}[o.s]+''+v;f=o.u?{last:ROPE,claw:FANG,bell:SHAMAN,robe:GOD,fang:GOLDF,orb:FOXB,tusk:GOLDF,fur:SNOWY,horn:HORNY,hats:LOSTH,bottle:GOURD,chain:SLAVER,bowl:POISN,white:MOURN,twinb:TWINB,stars:STARS,dragon:DRAGON,royal:ROYAL,petal:PETAL,thread:THREAD,rods:RODS}[o.u]||null:(TINT[{bw:'b',bl:'s'}[o.s]?{bw:'b',bl:'s'}[o.s]+v:k]||[])[o.r]||null;const x=n.includes('벼락 부적')?STORM:n.includes('비취')?RING:null;if(x)f=o.r===2?both(x,BRIGHT):f?both(x,f):x;return{k,t:o.s==='bw'?'b'+v:o.s==='bl'?'s'+v:k,f,id:k+(o.u||o.r)+(x?'x':'')}};
 const BARE={sw:{s:'sw',n:'참수도',r:0},bw:{s:'bw',n:'목궁',i:19,r:0},bl:{s:'bl',n:'방울채',i:36,r:0},ht:null,cl:{s:'cl',n:'베저고리',i:6,r:0},nr:null,ch:null};
 // a blade or a bow forged far enough shines: gold from +10, spirit fire at +15. Its outline burns, and the places are kept for sparks to rise from
 const SHINE=[null,[[255,196,92],.22,.62],[[96,255,214],.26,.95]],shineOf=o=>!o||o.s!=='sw'&&o.s!=='bw'&&o.s!=='bl'?0:(o.up||0)>=15?2:(o.up||0)>=10?1:0;
