@@ -1,7 +1,7 @@
-// What the hero is wearing. Pieces baked by tools/wear.c (망나니), tools/hunter.c (범사냥꾼) and tools/shaman.c (무녀) are stacked by depth into empty cells in the sprite sheet.
-// Only one hero is out at a time, so all use the same cells. The pieces of the other two are files of their own, fetched when first needed.
+// What the hero is wearing. Pieces baked by tools/wear.c (망나니), tools/hunter.c (범사냥꾼), tools/shaman.c (무녀) and tools/eosa.c (암행어사) are stacked by depth into empty cells in the sprite sheet.
+// Only one hero is out at a time, so all use the same cells. The pieces of the other three are files of their own, fetched when first needed.
 const WEAR=(()=>{
-const COS=Math.cos(35*Math.PI/180),SIN=Math.sin(35*Math.PI/180),QF=.72,LW=1024,BD_={},IDLE={mang:'h_idle',hunt:'u_idle',sham:'mu_idle'},FILE={hunt:'art-hunt.js',sham:'art-sham.js'};let now='';
+const COS=Math.cos(35*Math.PI/180),SIN=Math.sin(35*Math.PI/180),QF=.72,LW=1024,BD_={},IDLE={mang:'h_idle',hunt:'u_idle',sham:'mu_idle',amh:'am_idle'},FILE={hunt:'art-hunt.js',sham:'art-sham.js',amh:'art-amh.js'};let now='';
 const read=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(d.length>>2);for(let k=0;k<o.length;k++)o[k]=d[k*4];c.width=c.height=0;ok(o)};i.onerror=no;i.src=src});
 // ---- colours. A dye maps the brightness of matching cloth onto its own dark-to-light ramp
 const hex=h=>[h>>16&255,h>>8&255,h&255],mix=(a,b,t)=>[0,1,2].map(i=>a[i]+(b[i]-a[i])*t),ramp=(...c)=>{c=c.map(hex);return v=>{const t=Math.max(0,Math.min(.999,v))*(c.length-1),i=t|0;return mix(c[i],c[i+1],t-i)}};
@@ -17,6 +17,11 @@ const TINT={
  s1:[dull(.40,0x6a5a4c,.86),null,both(dye(tan,ramp(0x7a4a14,0xffe27a),60,225),dye(red,ramp(0x4a1c6a,0xb060f0),40,190))],
  s2:[dull(.46,0x6a5a4c,.88),null,c=>c.map(v=>v*1.16+6)],
  s3:[dull(.36,0x55565f,.84),null,both(dye(tan,ramp(0x7a4a14,0xffe27a),60,225),dye(c=>pale(c)&&mx(c)>170,ramp(0x5a1220,0xff6a5a),90,245))],
+ e1:[dye(tan,ramp(0x3a322c,0x9a8a76),50,230),null,both(dye(tan,ramp(0x5a3010,0xffc060),50,230),c=>c.map(v=>v*1.06))],
+ e2:[dull(.44,0x6a5a4c,.84),null,both(dye(c=>red(c),ramp(0x12182e,0x4a68b0),30,160),dye(c=>!red(c)&&!tan(c)&&mx(c)>70,ramp(0x6a4a14,0xffe08a),50,170))],
+ e3:[dull(.46,0x6a5a4c,.84),null,both(dye(c=>red(c),ramp(0x15131d,0x5a5670),30,160),dye(tan,ramp(0x7a5a1c,0xffe08a),90,230))],
+ e4:[dull(.16,0x2a2022,.78),null,both(dye(c=>mx(c)<110,ramp(0x140f22,0x564a86),14,90),dye(tan,ramp(0x7a5a1c,0xffe08a),90,230))],
+ e5:[dye(blue,ramp(0x2b3a58,0x93abc6),60,215),null,both(dye(blue,ramp(0x12224e,0x4e86e0),60,215),dye(c=>red(c),ramp(0x7a5a1c,0xffd977),50,190))],
  26:[dye(c=>pale(c)||mx(c)>170,ramp(0x4a4238,0xb8ab92),80,245),null,both(dye(c=>pale(c)&&mx(c)>110,ramp(0x6a5a8a,0xfff4e0),80,245),dye(blue,ramp(0x7a5a1c,0xffd977),40,190))],
  36:[dull(.42,0x6a5a4c,.86),null,both(dye(c=>red(c)&&mx(c)<150,ramp(0x1c1038,0x6a48c8),30,150),c=>c.map(v=>v*1.08))],
  21:[dye(tan,ramp(0x35302a,0x8d8370),50,215),null,dye(tan,ramp(0x5a3c16,0xf4cf72),50,215)],
@@ -37,14 +42,15 @@ const piece=o=>{if(!o)return null;const n=o.n;let v,f;
  if(o.s==='sw')v=o.u==='twice'?4:o.u==='stars'?1:n.includes('왜검')?3:n.includes('환도')?1:2;
  if(o.s==='bw')v=o.i===55?3:o.i-18;
  if(o.s==='bl')v={36:1,37:2,38:3,39:4,52:3}[o.i];
- if(o.s==='ht')v=o.u==='exec'?4:{3:1,4:2,5:3,23:5,32:2,34:1,40:6,42:7,43:8}[o.i];
- if(o.s==='cl')v=o.u==='decoy'?4:{6:1,7:2,8:3,24:4,41:6,44:7,45:6,54:2}[o.i];
- if(o.s==='nr')v={9:1,10:2,11:3,25:4,29:2,31:2,33:2,46:5,47:6,48:7,57:1}[o.i];
- if(o.s==='ch')v={12:1,13:2,14:3,26:4,27:5,28:2,30:2,35:2,49:6,50:7,51:8,56:2,58:7}[o.i];
- const k={sw:1,bw:1,bl:1,ht:2,cl:3,nr:4,ch:5}[o.s]+''+v;f=o.u?{last:ROPE,claw:FANG,bell:SHAMAN,robe:GOD,fang:GOLDF,orb:FOXB,tusk:GOLDF,fur:SNOWY,horn:HORNY,hats:LOSTH,bottle:GOURD,chain:SLAVER,bowl:POISN,white:MOURN,twinb:TWINB,stars:STARS,dragon:DRAGON,royal:ROYAL,petal:PETAL,thread:THREAD,rods:RODS}[o.u]||null:(TINT[{bw:'b',bl:'s'}[o.s]?{bw:'b',bl:'s'}[o.s]+v:k]||[])[o.r]||null;const x=n.includes('벼락 부적')?STORM:n.includes('비취')?RING:null;if(x)f=o.r===2?both(x,BRIGHT):f?both(x,f):x;return{k,t:o.s==='bw'?'b'+v:o.s==='bl'?'s'+v:k,f,id:k+(o.u||o.r)+(x?'x':'')}};
-const BARE={sw:{s:'sw',n:'참수도',r:0},bw:{s:'bw',n:'목궁',i:19,r:0},bl:{s:'bl',n:'방울채',i:36,r:0},ht:null,cl:{s:'cl',n:'베저고리',i:6,r:0},nr:null,ch:null};
+ if(o.s==='md')v={59:1,60:2,61:3,64:4,73:5}[o.i];
+ if(o.s==='ht')v=o.u==='exec'?4:{3:1,4:2,5:3,23:5,32:2,34:1,40:6,42:7,43:8,62:4,65:5,76:6}[o.i];
+ if(o.s==='cl')v=o.u==='decoy'?4:{6:1,7:2,8:3,24:4,41:6,44:7,45:6,54:2,63:4,66:5,67:6}[o.i];
+ if(o.s==='nr')v={9:1,10:2,11:3,25:4,29:2,31:2,33:2,46:5,47:6,48:7,57:1,68:4,69:5,72:6,74:7}[o.i];
+ if(o.s==='ch')v={12:1,13:2,14:3,26:4,27:5,28:2,30:2,35:2,49:6,50:7,51:8,56:2,58:7,70:4,71:5,75:6,77:7}[o.i];
+ const k={sw:1,bw:1,bl:1,md:1,ht:2,cl:3,nr:4,ch:5}[o.s]+''+v,tk=o.s==='bw'?'b'+v:o.s==='bl'?'s'+v:o.s==='md'?'e'+v:o.i===62?'e4':o.i===63?'e5':k;f=o.u?{last:ROPE,claw:FANG,bell:SHAMAN,robe:GOD,fang:GOLDF,orb:FOXB,tusk:GOLDF,fur:SNOWY,horn:HORNY,hats:LOSTH,bottle:GOURD,chain:SLAVER,bowl:POISN,white:MOURN,twinb:TWINB,stars:STARS,dragon:DRAGON,royal:ROYAL,petal:PETAL,thread:THREAD,rods:RODS}[o.u]||null:(TINT[tk]||[])[o.r]||null;const x=n.includes('벼락 부적')?STORM:n.includes('비취')?RING:null;if(x)f=o.r===2?both(x,BRIGHT):f?both(x,f):x;return{k,t:tk,f,id:k+(o.u||o.r)+(x?'x':'')}};
+const BARE={sw:{s:'sw',n:'참수도',r:0},bw:{s:'bw',n:'목궁',i:19,r:0},bl:{s:'bl',n:'방울채',i:36,r:0},md:{s:'md',n:'박달 방망이',i:59,r:0},ht:null,cl:{s:'cl',n:'베저고리',i:6,r:0},nr:null,ch:null};
 // a blade or a bow forged far enough shines: gold from +10, spirit fire at +15. Its outline burns, and the places are kept for sparks to rise from
-const SHINE=[null,[[255,196,92],.22,.62],[[96,255,214],.26,.95]],shineOf=o=>!o||o.s!=='sw'&&o.s!=='bw'&&o.s!=='bl'?0:(o.up||0)>=15?2:(o.up||0)>=10?1:0;
+const SHINE=[null,[[255,196,92],.22,.62],[[96,255,214],.26,.95]],shineOf=o=>!o||!['sw','bw','bl','md'].includes(o.s)?0:(o.up||0)>=15?2:(o.up||0)>=10?1:0;
 const outfit=(eq,h=SAVE.hero)=>{const G=BD_[h].G,wh=!!(eq.cl&&eq.cl.u==='white'),L=[{k:'00',f:wh?MOURN:null,id:h+(wh?'w':'')}];for(const s of slots(h)){const p=piece(eq[s]||BARE[s]);if(p&&(p.g=shineOf(eq[s])))p.id+='g'+p.g;if(p&&G.spr[p.k])L.push(p);else if(s==='ht')L.push({k:'20',f:null,id:'20'})}for(const p of L){const P=G.pal,t=p.pal=new Uint8Array((P.length+1)*3);P.forEach((c,i)=>{const q=p.f&&i<G.glow?p.f(c):c;for(let j=0;j<3;j++)t[(i+1)*3+j]=Math.max(0,Math.min(255,Math.round(q[j])))})}return L};
 // one pose: nearest piece wins, a dark line where one stands in front of another, then an outline round it all
 const N=200*200,Z=new Uint8Array(N),C=new Uint8Array(N*3),D=new Uint8Array(N),M=new Uint8Array(N),W_=new Uint8Array(N);let GLO=[];
@@ -60,7 +66,7 @@ function stack(B,L,b,d,i,cell,col,nor,W,oy){const{G,IX,NN,DD}=B;const[X,Y,w,h,ax
  return[x0,y0,x1-x0+1,y1-y0+1]}
 // a hero's pieces, once
 const wait={},script=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('no '+src))};document.head.append(e)});
-const load=(h='mang')=>wait[h]=wait[h]||(async()=>{if(FILE[h]&&!GEAR[h])await script(FILE[h]);if(h==='sham')await GAME.SHAM.load();const G=FILE[h]?GEAR[h]:GEAR,[IX,NN,DD]=await Promise.all([read(G.ix),read(G.nn),read(G.dd)]),poses=[];G.ix=G.nn=G.dd='';for(const b in G.spr['00'])SPR[b].forEach((d,k)=>d.forEach((f,i)=>poses.push({b,d:k,i,f,cell:[...f]})));BD_[h]={G,IX,NN,DD,poses}})().catch(e=>{delete wait[h];throw e});
+const load=(h='mang')=>wait[h]=wait[h]||(async()=>{if(FILE[h]&&!GEAR[h])await script(FILE[h]);if(h==='sham')await GAME.SHAM.load();if(h==='amh')await GAME.EOSA.load();const G=FILE[h]?GEAR[h]:GEAR,[IX,NN,DD]=await Promise.all([read(G.ix),read(G.nn),read(G.dd)]),poses=[];G.ix=G.nn=G.dd='';for(const b in G.spr['00'])SPR[b].forEach((d,k)=>d.forEach((f,i)=>poses.push({b,d:k,i,f,cell:[...f]})));BD_[h]={G,IX,NN,DD,poses}})().catch(e=>{delete wait[h];throw e});
 const has=h=>!!BD_[h];
 // dress him; does nothing when the outfit is the same
 function dress(eq,h=SAVE.hero){const B=BD_[h];if(!B||!GFX.pix)return false;const L=outfit(eq,h),id=L.map(p=>p.id).join();if(id===now)return false;now=id;const I=GFX.pix,W=I.width,y0=GEAR.y0,H_=I.height-y0,col=I.data.subarray(y0*W*4),nor=new Uint8Array(W*H_*4);col.fill(0);

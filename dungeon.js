@@ -47,7 +47,9 @@ function makeTemple(f,seed){const R=rng(seed),rr=(a,b)=>a+R()*(b-a),L=blank(f,se
  L.map=paint(L,R,open);
  coarse(L);return L}
 // coarse grid for finding the way
-function coarse(L){const fw=L.fw=Math.ceil(L.w/FC),fh=L.fh=Math.ceil(L.h/FC);L.stone=new Uint8Array(fw*fh);for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const x=(i+.5)*FC,y=(j+.5)*FC;for(const p of L.solid)if(Math.hypot(x-p[1],(y-p[2])/KD)<p[3]+13){L.stone[j*fw+i]=1;break}}
+// a long thing stands on two or three round feet. Where nobody could pass between two of them anyway the hollow is filled in, or he would stick there when he pushes against it
+function even(L){const S=L.solid,n=S.length;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=S[i],b=S[j];if(a[0]||b[0])continue;const d=Math.hypot(a[1]-b[1],(a[2]-b[2])/KD),g=d-a[3]-b[3];if(g<=0||g>=18)continue;const t=(a[3]+g/2)/d;S.push(['',a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,Math.min(a[3],b[3])])}}
+function coarse(L){even(L);const fw=L.fw=Math.ceil(L.w/FC),fh=L.fh=Math.ceil(L.h/FC);L.stone=new Uint8Array(fw*fh);for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const x=(i+.5)*FC,y=(j+.5)*FC;for(const p of L.solid)if(Math.hypot(x-p[1],(y-p[2])/KD)<p[3]+13){L.stone[j*fw+i]=1;break}}
  L.free=new Uint8Array(fw*fh);refresh(L)}
 function refresh(L){const{gw,gh,wk,fw,fh}=L;for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){let n=0;for(let b=0;b<3;b++)for(let a=0;a<3;a++){const x=i*3+a,y=j*3+b;if(x<gw&&y<gh&&wk[y*gw+x])n++}L.free[j*fw+i]=n>(L.pl?8:7)&&!L.stone[j*fw+i]?1:0}}
 // things that break: heaps along the edges, and powder jars out in the open where a fight will be. Own dice, so yards stay as they were.
@@ -340,7 +342,7 @@ function spot(L,r,x,y,m=120){for(let q=0;q<60;q++){const a=r.x0+24+Math.random()
 return{makeFloor,makeStage,refresh,at,ok,fit,slide,see,flow,step,doors,inside,spot,nearest,eachReed,hidden,bared}})();
 // ---- powers that last for one run only: name, what each level does, small picture
 const POW={
- wind:['칼바람',(l,z=1)=>`3번째 베기가 앞으로 날아가 벤다. 피해 ${Math.round((16+l*11)*z)}`,'M3 12h15a5 5 0 1 0-5-5M3 18h22a4 4 0 1 1-4 5M3 24h9'],
+ wind:['칼바람',(l,z=1)=>`3번째 베기가 앞으로 날아갔다가 돌아오며 요괴를 끌고 온다. 오갈 때마다 피해 ${Math.round((16+l*11)*z)}`,'M3 12h15a5 5 0 1 0-5-5M3 18h22a4 4 0 1 1-4 5M3 24h9'],
  flame:['원혼 불꽃',(l,z=1)=>`죽은 요괴가 ${[0,18,28,38][l]}% 확률로 터지며 주변을 태운다. 피해 ${Math.round((12+l*4)*z)}`,'M16 3c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 4 3 5 1-5 0-9 2-14z'],
  shade:['그림자',l=>`목치기를 쓰면 그림자가 같은 길을 ${l}번 더 벤다`,'M3 24L28 7M19 6h9v9M4 14l8-5M13 28l8-5'],
  frost:['서리',l=>`맞으면 주변 요괴가 ${(1+l*.5).toFixed(1)}초 얼어붙는다`,'M16 3v26M5 9l22 14M27 9L5 23M12 5l4 4 4-4M12 27l4-4 4 4'],
@@ -354,18 +356,25 @@ const POW={
  beads:['염주',(l,z=1)=>`구슬 ${l+1}개가 저마다 날아가 가까운 요괴를 꿰뚫고 돌아온다. 피해 ${Math.round((14+l*4)*z)}, 큰 요괴는 절반. 날아오는 것도 쳐 낸다`,'M16 4a3 3 0 1 0 .1 0M26 10a3 3 0 1 0 .1 0M26 20a3 3 0 1 0 .1 0M16 26a3 3 0 1 0 .1 0M6 20a3 3 0 1 0 .1 0M6 10a3 3 0 1 0 .1 0']};
 // the same powers in the hunter's hands, where they do something else
 const POWH={
- wind:['바람살',(l,z=1)=>`3번째 화살마다 큰 바람살이 앞을 뚫고 나간다. 피해 ${Math.round((16+l*11)*z)}`],
+ wind:['바람살',(l,z=1)=>`3번째 화살마다 바람살이 떼에 박혀 회오리로 돈다. 요괴를 빨아들이며 1초에 ${Math.round((15.6+l*3.8)*z)}씩 벤다. ${l}개까지`],
  shade:['범 그림자',l=>`범 부르기를 쓰면 그림자 범이 같은 곳을 ${l}번 더 덮친다`],
  wide:['큰 발톱',l=>`함께 다니는 둘이 할퀴고 꾀는 넓이 +${l*13}%, 피해 +${l*18}%`],
  quick:['빠른 손',l=>`쏘는 속도 +${l*13}%`],
  toll:['범종',(l,z=1)=>`몰이가 끝나면 모인 자리에서 종소리가 퍼진다. 피해 ${Math.round((35+l*25)*1.6*z)}`]};
 // and in hers
 const POWS={
- wind:['살바람',(l,z=1)=>`3번째 부적이나 내려찍기마다 살바람이 앞을 뚫고 나간다. 피해 ${Math.round((16+l*11)*z)}`],
+ wind:['살바람',(l,z=1)=>`3번째 부적이나 내려찍기마다 살바람이 떼에 박혀 회오리로 돈다. 요괴를 빨아들이며 1초에 ${Math.round((15.6+l*3.8)*.75*z)}씩 벤다. ${Math.min(l,2)}개까지`],
  shade:['그림자 귀신',l=>`살을 날리거나 돌격하면 그림자가 같은 곳을 ${l}번 더 친다`],
  wide:['넓은 굿',l=>`부적이나 언월도, 방울, 귀신이 닿는 넓이 +${l*13}%`],
  quick:['빠른 손',l=>`부적을 날리고 언월도를 휘두르는 속도 +${l*13}%`],
  toll:['범종',(l,z=1)=>`방울을 흔들고 나면 종소리가 퍼진다. 피해 ${Math.round((35+l*25)*z)}`]};
+// and in those of 암행어사
+const POWA={
+ wind:['땅 울림',(l,z=1)=>`땅을 찍을 때마다 땅이 갈라지며 뻗고, 그 위의 요괴가 솟구쳤다 떨어지며 둘레까지 친다. 피해 ${Math.round((16+l*11)*z)}`],
+ shade:['그림자 말',l=>`역마 돌진을 하면 그림자 말이 같은 길을 ${l}번 더 달린다`],
+ wide:['넓은 호령',l=>`방망이, 오랏줄, 말발굽, 역졸이 닿는 넓이 +${l*13}%`],
+ quick:['빠른 손',l=>`방망이를 휘두르는 속도 +${l*13}%`],
+ toll:['범종',(l,z=1)=>`오랏줄이 풀리면 묶은 자리에서 종소리가 퍼진다. 피해 ${Math.round((35+l*25)*z)}`]};
 const PMAX=3;
 // What only one hero can have. These are not among the twelve: from the second lap on, one of the hero's own three is taken at the start of every lap
 const OWN={
@@ -380,8 +389,12 @@ const OWN={
  sham:{
   hold:['붙드는 넋',l=>`귀신과 신장이 ${[0,4,8,12][l]}초 더 머문다. 귀신을 ${l}마리${l>2?', 신장을 1명':''} 더 거느린다`,'M8 4h16M8 28h16M10 4c0 9 12 15 12 24M22 4c0 9-12 15-12 24'],
   last:['마지막 한',(l,z=1)=>`귀신이 사라질 때 그 자리에서 터진다. 피해 ${Math.round(lastDm(l)*z)}, 신장은 2배`,'M16 3v7M16 22v7M3 16h7M22 16h7M7 7l4 4M21 21l4 4M25 7l-4 4M11 21l-4 4'],
-  share:['나눠 진 한',l=>`귀신이 곁에 있으면 받는 피해의 ${[0,20,30,40][l]}%를 귀신이 대신 받는다`,'M9 4a4 4 0 1 0 .1 0M23 4a4 4 0 1 0 .1 0M3 28c0-10 12-10 12 0M17 28c0-10 12-10 12 0']}};
-const gangDm=l=>24+20*l,lastDm=l=>14+12*l,OWNK=Object.assign({},...Object.values(OWN));
+  share:['나눠 진 한',l=>`귀신이 곁에 있으면 받는 피해의 ${[0,20,30,40][l]}%를 귀신이 대신 받는다`,'M9 4a4 4 0 1 0 .1 0M23 4a4 4 0 1 0 .1 0M3 28c0-10 12-10 12 0M17 28c0-10 12-10 12 0']},
+ amh:{
+  relay:['쉬지 않는 역참',l=>`가만히 있어도 말이 ${[0,7,5,3.5][l]}초에 한 필씩 돌아온다. 본래는 10초`,'M3 25c0-6 3-8 7-8h7l3-8 5 4-1 6-3 1v5M9 23v5M20 23v5M26 4v5h5'],
+  guilt:['연좌',(l,z=1)=>`묶인 요괴가 하나 죽을 때마다 함께 묶인 나머지가 다친다. 피해 ${Math.round(guiltDm(l)*z)}`,'M8 5a4 4 0 1 0 .1 0M24 5a4 4 0 1 0 .1 0M16 19a4 4 0 1 0 .1 0M12 9h8M10 13l4 6M22 13l-4 6M5 28h22'],
+  lead:['앞장',l=>`곁에 있는 역졸 한 명마다 내 방망이의 피해 +${[0,4,7,10][l]}%. 8명까지`,'M16 3v26M16 4h11l-4 5 4 5H16M4 29v-6M9 29v-9M23 29v-9M28 29v-6']}};
+const gangDm=l=>24+20*l,lastDm=l=>14+12*l,guiltDm=l=>16+14*l,OWNK=Object.assign({},...Object.values(OWN));
 // ---- where one can go. up: how many laps ahead of the temple the first lap here is
 const PLACES=[
  {n:'폐사찰',of:'귀신',area:['1구역','2구역','3구역','법당'],sub:['절 입구','천왕문','탑 마당','목 없는 주지가 기다린다'],next:['','천왕문이에요','탑 마당이에요'],last:'주지가 기다리는 법당이에요',boss:'목 없는 주지',bs:'주지',line:'불타 버린 절의 마지막 주인',up:0,
