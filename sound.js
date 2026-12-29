@@ -14,7 +14,10 @@ const play={swing:(i=0)=>{const t=ac.currentTime;noise(.34,t,.03,.13,'bandpass',
  hit:(n=1)=>{if(lim('h',28))return;const t=ac.currentTime;tone(.34+n*.05,t,.001,.16+n*.012,'sine',105,34);noise(.5,t,.001,.07,'lowpass',2600+Math.random()*900,300);tone(.42,t,.001,.10,'triangle',190+Math.random()*50,55);noise(.16,t,.001,.04,'highpass',4200,6000)},
  kill:()=>{if(lim('k',45))return;const t=ac.currentTime;noise(.34,t,.004,.2,'lowpass',1500,120);tone(.24,t,.002,.18,'sine',120,40)},
  dash:()=>{const t=ac.currentTime;noise(.6,t,.01,.26,'bandpass',3400,420,1.2);tone(.2,t+.05,.002,.5,'triangle',2100,1900)},
- spin:()=>{const t=ac.currentTime;noise(.2,t,.05,.1,'bandpass',900,1900,1.3)},pull:()=>{const t=ac.currentTime;noise(.5,t,.5,.15,'bandpass',220,1900,3);tone(.2,t,.45,.2,'sawtooth',70,190)},
+ spin:(u=0)=>{const t=ac.currentTime;noise(.26+u*.16,t,.035,.10,'bandpass',760+u*500,1900+u*1500,1.3);noise(.12,t,.02,.12,'lowpass',420,140);if(u>0){noise(.20+u*.40,t,.07,.16,'bandpass',240+u*760,300+u*1000,.9);tone(.05+u*.07,t,.06,.13,'sawtooth',58+u*70,64+u*80)}},
+ // the dance: a storm drawn up out of nothing (spin, higher and louder as it goes), and the cut that ends it
+ dance:()=>{const t=ac.currentTime;noise(.80,t,.01,.24,'bandpass',900,3800,1.2);noise(.70,t,.10,.36,'bandpass',220,900,1);tone(.22,t,.05,.3,'sawtooth',52,96)},
+ bloom:()=>{const t=ac.currentTime;noise(.75,t+.04,.012,.34,'bandpass',4200,500,1);noise(.55,t+.05,.004,.5,'lowpass',1500,80);tone(.6,t+.05,.002,.42,'sine',128,34);tone(.12,t+.05,.002,.6,'triangle',1760,1400)},pull:()=>{const t=ac.currentTime;noise(.5,t,.5,.15,'bandpass',220,1900,3);tone(.2,t,.45,.2,'sawtooth',70,190)},
  roll:()=>{const t=ac.currentTime;noise(.34,t,.03,.26,'bandpass',420,1300,1.1);noise(.3,t+.40,.002,.09,'lowpass',700,160)},hurt:()=>{const t=ac.currentTime;tone(.5,t,.002,.2,'sawtooth',160,50);noise(.35,t,.002,.12,'lowpass',900,200)},
  // 망나니 leaps back in: cloth and a blade drawn out. A foe cut open to the full. And the blade drinking
  miss:()=>{const t=ac.currentTime;noise(.22,t,.004,.10,'highpass',3600,7000);tone(.10,t,.002,.22,'triangle',2300,3100)},

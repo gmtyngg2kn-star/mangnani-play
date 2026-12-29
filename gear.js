@@ -5,7 +5,7 @@ const SLOT={sw:'칼',bw:'활',bl:'무구',md:'방망이',ht:'갓',cl:'옷',nr:'�
 const KIT={mang:{
  atk:{n:'베기',d:.12,a:'+1마다 피해 12%',m:['3번째 베기가 더 넓게 휩쓴다','베는 속도가 20% 빨라진다']},
  dash:{n:'목치기',d:.15,a:'+1마다 피해 15%',m:['이어서 2번 쓸 수 있다','지나간 길을 그림자가 한 번 더 벤다']},
- spin:{n:'칼춤',d:.15,a:'+1마다 피해 15%',m:['0.7초 더 돈다','도는 동안 받는 피해가 절반으로 준다']},
+ spin:{n:'칼춤',d:.15,a:'+1마다 피해 15%',m:['0.7초 더 돈다','도는 동안 받는 피해가 40% 대신 70% 준다']},
  pull:{n:'원혼 부르기',d:.30,a:'+1마다 피해 30%, 범위 5%',m:['덩치 큰 요괴도 1.2초 굳는다','끝날 때 원혼이 크게 터진다']},
  roll:{n:'구르기',d:0,a:'+1마다 대기 시간 6% 감소',m:['구른 뒤 2초 동안 피해가 30% 늘어난다','구르며 지나간 요괴를 벤다']},
  rage:{n:'살풀이',d:0,a:'+1마다 0.6초 더 길게',m:['쓰는 순간 체력을 절반 채운다','살풀이 중에 요괴를 벨 때마다 0.1초씩 길어진다. 최대 5초']},
@@ -77,14 +77,15 @@ const hasGod=k=>!!GODS[k]&&ownSoul(GODS[k].nk),godsOwned=()=>Object.keys(GODS).f
 // the skills as they are now: the names and steps change with the god on her. g: which god, '' for none
 const kitOf=(h=SAVE.hero,g=h==='sham'?SAVE.gd:'')=>{const K=KIT[h],q=h==='sham'&&GODS[g];if(!q)return K;const o={};for(const k in K)o[k]={...K[k],n:q.sk[k][0],a:q.a[k]||K[k].a,m:q.m[k]||K[k].m};return o};
 // one step means something else when 작두 무당 is in the skill, for on her blades he cannot be hurt anyway
-const mile=(K,k,i)=>k==='spin'&&i&&K===KIT.mang&&SAVE.nk.spin==='shaman'?'끝난 뒤에도 1초 동안 다치지 않는다':K[k].m[i];
+// nor is he turning himself while the clown's shadow does it for him
+const mile=(K,k,i)=>k==='spin'&&i&&K===KIT.mang&&{shaman:'끝난 뒤에도 1초 동안 다치지 않는다',clown:'칼이 떠나 있는 동안 받는 피해가 절반으로 준다'}[SAVE.nk.spin]||K[k].m[i];
 let SKO=KIT.mang; // the skills of whoever is being played
 const WS={mang:'sw',hunt:'bw',sham:'bl',amh:'md'},isHunt=()=>SAVE.hero==='hunt',slots=(h=SAVE.hero)=>[WS[h],'ht','cl','nr','ch'];
 // weapons and relics belong to one hero, and so do the cap and the robe of a shaman and of 암행어사; everything else is for anyone
 const owner=o=>o.u?UNIQ[o.u].h||'mang':o.s==='sw'?'mang':o.s==='bw'?'hunt':o.s==='bl'||o.i===40||o.i===41?'sham':o.s==='md'||o.i===62||o.i===63?'amh':'',canWear=(o,h=SAVE.hero)=>!owner(o)||owner(o)===h;
 // Souls: each skill can hold one soul of someone the 망나니 beheaded, and the soul changes what the skill does.
 const NK={
- clown:{k:'spin',n:'광대의 넋',t:'칼 그림자가 손을 떠나 3초 동안 요괴를 쫓아다니며 돈다. 그동안 마음대로 움직이고 벨 수 있다.'},
+ clown:{k:'spin',n:'광대의 넋',t:'칼 그림자가 손을 떠나 3초 동안 회오리로 요괴를 쫓아다니고, 끝에 크게 벤다. 그동안 마음대로 움직이고 벨 수 있지만, 받는 피해는 줄지 않는다.'},
  shaman:{k:'spin',n:'무당의 넋',t:'작두 위에서 도는 동안 다치지 않는다. 넓은 곳의 요괴를 빨아들이고, 끝에 훨씬 크고 세게 벤다.'},
  killer:{k:'dash',n:'자객의 넋',t:'가까운 요괴 5마리 사이를 번쩍이며 옮겨 다닌다. 옮길 때마다 자객이 나타나 곁의 요괴까지 함께 벤다.'},
  general:{k:'dash',n:'장수의 넋',t:'길게 밀고 나가며 앞의 요괴를 몰고 간다. 끝에서 장수가 내리찍고, 둘레의 떼가 발밑에 모인 채 굳는다.'},
@@ -242,7 +243,7 @@ const HEROES=[
  {id:'mang',n:'망나니',spr:'h_idle',ok:1,b:'임금 곁을 지키던 별운검이었다. 만 명이 넘는 목을 벤 뒤, 칼에 붙은 원혼들이 그를 따라다닌다.',p:'떼 한가운데로 파고들어 쓸어버리는 근접. 맷집이 좋아 받는 피해가 20% 적다',sk:[
   ['atk','베기','꾹 누르면 3번 이어 벤다. 3번째는 크게 휩쓸며 밀쳐낸다.','대기 없음'],
   ['dash','목치기','적을 뚫고 지나가며 벤다. 체력이 60%보다 적게 남은 요괴에게는 피해가 훨씬 크다.',2.4],
-  ['spin','칼춤','1.5초 동안 돌면서 주변을 갈아 버린다. 도는 동안 움직일 수 있고, 끝에 3번째 베기가 이어진다.',6],
+  ['spin','칼춤','1.5초 동안 칼 회오리로 떼 속을 달린다. 작은 요괴는 떠올라 함께 돌고, 끝에 크게 베어 날린다. 도는 동안 받는 피해가 40% 적다. 구른 직후에 쓰면 가까운 요괴에게 뛰어든다.',6],
   ['pull','원혼 부르기','원혼들이 넓은 곳의 요괴를 한 점으로 끌어모으고 잠깐 굳게 한다. 덩치 큰 요괴는 끌려오지 않는다.',7],
   ['roll','구르기','굴러서 피한다. 구르는 동안 다치지 않고, 베는 중에도 쓸 수 있다.',.8],
   ['rage','살풀이','살기가 가득 차면 쓴다. 9초 동안 피해가 1.8배가 되고, 더 넓게 베고, 받는 피해가 반으로 준다.','살기 100'],

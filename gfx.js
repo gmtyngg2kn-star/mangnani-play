@@ -125,6 +125,11 @@ void run(){int k=int(f0.w);float t=f1.z,sd=f1.w;vec3 c=f2.rgb;float A=f2.a;
   float n=ns(vec2(z*1.7,h*4.-t*1.4))*.66+ns(vec2(z*4.6,h*11.+sd))*.34,m=ns(vec2(y*1.7,h*4.-t*1.4))*.66+ns(vec2(y*4.6,h*11.+sd))*.34,q=.47+.34*smoothstep(.62,1.,h)+.20*smoothstep(.06,0.,h);
   float v=n>q+.13?1.:n>q+.05?.50:n>q-.02?.20:0.,b=m>q+.10?.24:m>q?.10:0.;if(v<=0.&&b<=0.){if(h>.72||n<.36)discard;o=vec4(c*.02,.16*A);return;}
   o=vec4(mix(c,vec3(1.05),v>.9?.4:0.)*max(v,b)*A,(v>.4?.58:v>0.?.40:.24)*A);return;}
+ if(k==19){ // the sword dance: blades running round him on four levels, wide below and narrow above. p0 0: the far half, behind him. 1: the near half, over him
+  vec2 p=u*f1.xy;float v=0.,dk=0.,wh=0.;for(int i=0;i<4;i++){float fi=float(i),R=f1.x*(.97-.19*fi),y0=f1.y-f1.x*.60-fi*f1.x*.20;vec2 q=vec2(p.x/R,(p.y-y0)/(R*.56));if((q.y>0.)!=(f3.x>.5))continue;float r=length(q);if(r>1.06||r<.5)continue;
+   float an=atan(q.y,q.x),ph=fract((an-t*(11.+fi*3.))/(2.*PI)*2.+fi*.31+sd),tl=ph*ph,w=(.05+.27*tl)*(1.+.25*ns(vec2(an*9.+fi*7.,r*20.)));float d=(1.-r)/w;if(d<0.||d>1.||tl<.05)continue;float br=ns(vec2(r*34.+fi*9.,an*4.-t*9.));
+   float a=tl*(1.-d*.55);v=max(v,a*(d<.72?1.:.35)*step(d*.55,br+.35));dk=max(dk,tl*.9);wh=max(wh,d<.46&&tl>.30?.35+tl*.65:0.);}
+  if(dk<=0.)discard;o=vec4((mix(c*(.30+v),vec3(1.12),wh*.85)*v+c*.02)*A,(v>.10?min(.92,.45+v*.6):dk*.35)*A);return;}
  if(k==11){ // a pool on the ground: spilt poison (p0 0), the hunter's own black brew (p0 .3), or liquor burning (p0 1)
   float r=length(u),an=atan(u.y,u.x);vec2 q=vec2(cos(an),sin(an));float e=min(.985,.62+ns(q*2.1+sd)*.30+ns(q*6.+sd)*.14);if(r>e)discard;float d=(e-r)/e;
   if(f3.x<.5){float w=ns(u*4.+vec2(sd,time*.7)),b=ns(u*8.+vec2(sd+time*.25,-time*.45)),v=d<.11?1.2:w>.58?.62:.34;if(b>.82)v=2.1;if(f3.x>.1){v=d<.09?1.2:d<.15?.05:w>.62?.30:.07;if(b>.80&&d>.15)v=b>.87?2.:.95;}o=vec4(c*v*A,A*(f3.x>.1?.95:.90));}
