@@ -60,6 +60,6 @@ function draw(dt){if(!P||!img)return;t+=still?0:dt;const T=TART.spr,F=still?0:(t
  for(let i=dust.length;i--;){const d=dust[i];d.t+=dt;if(d.t>d.l){dust.splice(i,1);continue}d.y-=d.v*dt;d.x+=(7+Math.sin(d.t*4+d.s)*7)*dt;const q=d.t/d.l;if(q>.75&&(t*20|0)%2)continue;px(q<.35?d.c:q<.7?'#6fe8cf':'#23806f',d.x,d.y)}
  title(dt)}
 function size(lw,lh,dpr){const w=lw*dpr,h=lh*dpr,s=Math.max(1,h>w?Math.floor(w/234):Math.round(h/226)),a=Math.ceil(w/s),b=Math.ceil(h/s);cv.style.width=a*s/dpr+'px';cv.style.height=b*s/dpr+'px';if(a===W&&b===H)return;W=cv.width=a;H=cv.height=b;g.imageSmoothingEnabled=false;if(img)paint()}
-return{load,size,draw,logo,replay(){cut=0},ready(){if(W&&!P)paint()},get box(){return P&&{k:cv.clientWidth/W,ly:P.ly,lx:P.lx,up:P.up,hy:P.hy}}}})();
+return{load,size,draw,logo,replay(){cut=0},ready(){if(W&&!P)paint()},get box(){return P&&{k:parseFloat(cv.style.width)/W,ly:P.ly,lx:P.lx,up:P.up,hy:P.hy}}}})();
 // show the night scene at once, while the bigger files are still on their way
 HOME.load().then(()=>{HOME.size(innerWidth,innerHeight,devicePixelRatio||1);HOME.ready();let l=performance.now();const f=n=>{if(window.GAME&&GAME.ready)return;HOME.draw(Math.max(0,Math.min(.05,(n-l)/1000)));l=n;requestAnimationFrame(f)};if(!window.__hold)requestAnimationFrame(f);else HOME.draw(0)}).catch(()=>{});

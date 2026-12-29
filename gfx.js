@@ -180,7 +180,7 @@ let BASE='';
 // far: how much further than that the player likes to stand. On a monitor it is measured from the step really taken, and falls back to quarter steps, so that no two choices ever look the same
 const fit=(s,q)=>Math.max(1,Math.round(s/q)*q);
 function size(lw,lh,base,step=0,far=1){
- const dpr=Math.min(devicePixelRatio||1,2.5),w=Math.max(1,Math.round(lw*dpr)),h=Math.max(1,Math.round(lh*dpr));if(w===W&&h===H&&base+'x'+far===BASE)return;BASE=base+'x'+far;W=cv.width=w;H=cv.height=h;DPR=dpr;
+ const dpr=Math.min(devicePixelRatio||1,2.5),w=Math.max(1,Math.round(lw*dpr)),h=Math.max(1,Math.round(lh*dpr));if(w===W&&h===H&&base+'x'+far===BASE)return;BASE=base+'x'+far;if(w!==W||h!==H){W=cv.width=w;H=cv.height=h}DPR=dpr;
  const m=Math.min(w,h);if(step){scale=fit(m/base,step);if(far!==1){const t=scale/far,u=fit(t,step);scale=u!==scale&&Math.abs(Math.log(u/t))<.08?u:fit(t,step/2)}}else{const s=m/base/far,r=Math.round(s);scale=Math.max(1,Math.abs(r-s)<s*.04?r:s)}scale=Math.max(scale,w/PW/1.5,h/PH/1.5);vw=Math.ceil(w/scale)+2;vh=Math.ceil(h/scale)+2;
  if(R)for(const x of R.t)gl.deleteTexture(x);if(R)for(const x of R.f)gl.deleteFramebuffer(x);const N=gl.NEAREST,Li=gl.LINEAR;
  const A=tex(vw,vh,...U8,N),Nn=tex(vw,vh,...U8,N),S=tex(vw,vh,...U8,N),L=tex(vw,vh,...F,Li);const fg=fbo(A,Nn);const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,vw,vh);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
@@ -226,6 +226,9 @@ const SBUF=[sb,sB,sC,sD,sE,sG],PXN=['pix','pixB','pixC','pixD','pixE','pixG'];
 const api={PQ,cv,gl,load,sheetB,sheetC,sheetD,sheetE,sheetG,set vio(v){vio=v},get hasD(){return!!lutX.D},get hasG(){return!!lutX.G},get hasB(){return!!lutX.B},get hasC(){return!!lutX.C},get hasE(){return!!lutX.E},pixOf:f=>api[PXN[f.b|0]],size,render,light,clearDecals,fade,scene,world,patch,get vw(){return(vw-2)/PQ},get vh(){return(vh-2)/PQ},get k(){return DPR/scale/PQ},
  spr:(f,x,y,z=0,rot=0,flash=0,dis=0,ca=0,cd=999,sc=1,tint=0)=>put(SBUF[f.b|0],x*PQ,y*PQ,Math.round(z*PQ),rot,f[0],f[1],f[2],f[3],f[4],f[5],flash,dis,ca,cd,sc,tint),
  // a clump of grass; when the device cannot keep up (thin) it casts no shadow
+ // all that belongs to the place being shown. Another can stand in for a moment (null: an empty one), and the first comes back as it was, stains and all
+ get place(){return{pw,ph,dec,decF,map,msz,look,sc_,vw,vh,scale,R,BASE}},set place(v){({pw,ph,dec,decF,map,msz,look,sc_,vw,vh,scale,R,BASE}=v||{pw:0,ph:0,dec:null,decF:null,map:null,msz:[1,1],look,sc_:0,vw:0,vh:0,scale:3,R:null,BASE:''})},
+ forget:v=>{for(const t of[v.dec,v.map,...(v.R?v.R.t:[])])gl.deleteTexture(t);for(const f of[v.decF,...(v.R?v.R.f:[])])gl.deleteFramebuffer(f)},
  thin:0,reed:(f,x,y,rot,tint)=>put(f.b>1?sC:api.thin?sR:sB,x*PQ,y*PQ,0,rot,f[0],f[1],f[2],f[3],f[4],f[5],0,0,0,999,1,tint),
  fx:(k,x,y,rot,sx,sy,t,sd,r,g,b,a,p0=0,p1=0,p2=0,p3=0)=>put(fb_,x*PQ,y*PQ,rot,k,dot(k,sx),dot(k,sy),t,sd,r,g,b,a,p0,p1,p2,p3),
  gfx:(k,x,y,rot,sx,sy,t,sd,r,g,b,a,p0=0,p1=0,p2=0,p3=0)=>put(gb,x*PQ,y*PQ,rot,k,dot(k,sx),dot(k,sy),t,sd,r,g,b,a,p0,p1,p2,p3),
